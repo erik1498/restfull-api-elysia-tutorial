@@ -6,29 +6,29 @@ Disini kita akan membangun RESTful API sederhana menggunakan **Bun** sebagai _ru
 1\. Inisialisasi Project
 ------------------------
 
-Pastikan Anda sudah menginstall Bun di sistem Anda. Jika belum, silakan kunjungi [bun.sh](https://bun.sh). Setelah terinstall, kita akan membuat projeknya seperti berikut:
+Pastikan kita sudah menginstall Bun di sistem kita. Jika belum, silakan kunjungi [bun.sh](https://bun.sh). Setelah terinstall, kita akan membuat projeknya seperti berikut:
 
 **Buat Project Baru** Gunakan perintah _scaffolding_ otomatis dari Elysia untuk menyiapkan struktur awal.
 
 
 ```bash
-bun create elysia backend-api
+bun create elysia elysia-backend-api
 ```
 
 **Masuk ke Direktori & Buka Editor** Masuk ke folder proyek dan buka di VS Code untuk mulai menulis kode.
 
 ```bash
-cd backend-api
+cd elysia-backend-api
 code .
 ```
 
-**Jalankan Server** Jalankan server dalam mode pengembangan. Server akan melakukan _auto-reload_ setiap kali Anda mengubah kode.
+**Jalankan Server** Jalankan server dalam mode pengembangan. Server akan melakukan _auto-reload_ setiap kali kita mengubah kode.
 
 ```bash
 bun dev
 ```
 
-Sekarang, akses http://localhost:3000. Jika muncul teks, selamat! Fondasi Anda sudah siap.
+Sekarang, akses http://localhost:3000. Jika muncul teks, selamat! Fondasi kita sudah siap.
 
 2\. Merapikan Jalur: Routing Dasar
 -----------------------------------
@@ -41,11 +41,11 @@ src/
 package.json
 ```
 
-Agar file **index.ts** (Main file) tidak penuh sesak, kita perlu memisahkan jalur-jalur (rute) ke folder khusus. Ini adalah awal dari kode yang rapi
+Bayangkan `index.ts` adalah pintu utama sebuah gedung. Jika semua layanan (resepsionis, kantin, gudang) bertumpuk di pintu utama, suasana akan menjadi kacau. Kita perlu memisahkan jalur-jalur (rute) ke folder khusus agar kode tetap bersih dan mudah dikelola seiring berkembangnya aplikasi.
 
 #### 📁 File: `src/routes/index.ts`
 
-File ini sebagai terminal utama untuk mengelompokkan semua endpoint API di bawah satu prefix (misal: /api).
+File ini bertindak sebagai Terminal Utama. Kita mengelompokkan semua rute di bawah satu "payung" besar bernama /api.
 
 ```typescript
 import Elysia from "elysia";
@@ -64,7 +64,7 @@ export const apiRoutes = (app: Elysia) =>
 
 #### 📁 File: `/src/index.ts (Main file)`
 
-Daftarkan **apiRoutes** ke dalam aplikasi utama agar server mengenalinya
+Sekarang, kita buat `index.ts` menjadi lebih ramping. Tugasnya hanya menyalakan server dan menghubungkannya ke terminal rute yang baru saja dibuat
 
 ```typescript
 import Elysia from "elysia";
@@ -93,12 +93,13 @@ src/
 package.json
 ```
 
-Bayangkan aplikasi kita akan punya banyak fitur (Barang, User, Order). Kita perlu memisahkannya agar jika ada perbaikan / masalah di fitur "Barang", kita dengan mudah mencarinya.
+Seiring berkembangnya aplikasi, kita akan memiliki banyak fitur seperti _User_, _Order_, atau _Kategori_. Jika semua rute ditulis dalam satu file, kode akan menjadi sangat panjang dan sulit dibaca. 
 
+Kita akan menggunakan pola **Feature-based Folder Structure** untuk memisahkan setiap fitur ke dalam foldernya masing-masing.
 
 #### 📁 File: `/src/apps/barang/barang.route.ts`
 
-Gunakan `.group()` untuk menyatukan semua aksi terkait barang di bawah satu alamat: /api/barang.
+Di file ini, kita hanya fokus pada endpoint yang berkaitan dengan "Barang". Kita menggunakan `.group()` untuk menyatukan semua aksi di bawah satu alamat.
 
 
 ```typescript
@@ -119,7 +120,7 @@ export const barangRoute = (app: Elysia) => {
 
 #### 📁 File: ` /src/routes/index.ts`
 
-Gabungkan **barangRoutes** ke dalam grup utama /api:
+Sekarang, terminal rute utama kita hanya bertugas untuk "mengimpor" rute-rute fitur yang ada. Ini membuat file ini tetap ramping meskipun aplikasi kita memiliki puluhan fitur.
 
 ```typescript
 import Elysia from "elysia";
@@ -150,24 +151,21 @@ src/
 └── index.ts (Main file)
 package.json
 ```
+Pada tahap ini, kita tidak hanya menulis kode, tapi membangun fondasi arsitektur. Kita menggunakan pola **Layered Architecture** untuk memastikan setiap file memiliki satu tugas spesifik *(Single Responsibility Principle)*.
 
-Penting untuk memahami teknik **"Separation of Concerns"** (Pemisahan Tanggung Jawab) dimana setiap lapisan memliki tugasnya masing-masing.
-
-Kita akan menggunakan pola **Layered Architecture** (Arsitektur Berlapis). Tujuannya adalah agar kode tidak menjadi **"spaghetti"** (saling belit) saat aplikasi bertambah besar.
-
-Pola ini membagi kode menjadi 3 lapisan utama agar mudah dirawat dan diuji:
+Pola ini mencegah kode menjadi "Spaghetti" (rumit dan saling belit) dengan membaginya menjadi tiga lapisan:
 
 * **Handler**: "Resepsionis" API. Tugasnya menerima permintaan (request) dan memberikan jawaban (response). Ia tidak tahu cara menghitung diskon atau cara mengambil data dari database.
 
 
-* **Service** : "Otak" Bisnis. Di sinilah logika utama berada (validasi, perhitungan, aturan bisnis). Ia menghubungkan Handler dengan Repository.
+* **Service** : "Otak" Bisnis. Di sinilah logika utama berada (perhitungan, aturan bisnis). Ia menghubungkan Handler dengan Repository.
 
 
 * **Repository** : "Pustakawan" Data. Satu-satunya lapisan yang boleh berbicara dengan database.
 
 #### 📁 File: `src/apps/barang/barang.repository.ts`
 
-Buat repository khusus untuk mengelola permintaan ke database, tapi sementara kita kembalikan data JSON biasa:
+Sebagai "Pustakawan", repository bertanggung jawab menyediakan data. Untuk saat ini, kita menggunakan data statis sebelum menghubungkannya ke database asli.
 
 ```typescript
 export const barangRepository = {
@@ -190,14 +188,14 @@ export const barangRepository = {
 
 #### 📁 File: `src/apps/barang/barang.service.ts`
 
-Buat service khusus untuk mengelola alur logika barang:
+Sebagai "Otak", service memanggil repository. Di sini kita bisa menambahkan logika tambahan di pengembangan aplikasi kedepannya jika diperlukan.
 
 ```typescript
 import { barangRepository } from "./barang.repository";
 
 export const barangService = {
     getAllBarangService: async () => {
-        const data = await repo.getAllBarangRepository();
+        const data = await barangRepository.getAllBarangRepository();
         return data
     },
 }
@@ -205,14 +203,14 @@ export const barangService = {
 
 #### 📁 File: `src/apps/barang/barang.handler.ts`
 
-Buat handler khusus untuk mengelola request dan response barang:
+Sebagai "Resepsionis", handler memastikan format jawaban (response) seragam dan sopan.
 
 ```typescript
 import { barangService } from "./barang.service";
 
 export const barangHandler = {
     getAllBarangHandler: async () => {
-        const data = await service.getAllBarangService();
+        const data = await barangService.getAllBarangService();
         return {
             success: true,
             data
@@ -223,7 +221,7 @@ export const barangHandler = {
 
 #### 📁 File: `src/apps/barang/barang.route.ts`
 
-Gabungkan Handler, Service, dan Repository Disini ke dalam grup utama /api/barang:
+Sekarang, rute kita menjadi sangat bersih. Ia hanya bertugas memetakan URL ke Handler yang sesuai.
 
 ```typescript
 import Elysia from "elysia";
@@ -239,7 +237,7 @@ export const barangRoute = (app: Elysia) => {
 
 Sekarang kita bisa membuka aplikasi kita http://localhost:3000/api/barang, jika berhasil kita bisa ke tahap berikutnya.
 
-5\. Koneksi Database Drizzle ORM (MySQL) & Inisialisasi Tabel
+5\. Koneksi Database Drizzle ORM (MySQL)
 ---------------------------------------
 
 ```plaintext
@@ -247,7 +245,6 @@ src/
 ├── apps/
 │   └── barang/
 │       |── barang.handler.ts
-│       |── barang.model.ts (+)
 │       |── barang.route.ts
 │       |── barang.repository.ts
 │       └── barang.service.ts
@@ -262,11 +259,8 @@ src/
 drizzle.config.ts (+)
 package.json
 ```
-### A. Koneksi Database Drizzle ORM (MySQL)
 
-Sekarang kita akan membuat data kita berada di database MySQL menggunakan Drizzle ORM. Drizzle memungkinkan kita mengelola database seolah-olah kita mengelola objek TypeScript biasa.
-
-Pada tahap ini kita akan melakukan konfigurasi databasenya dan juga kita akan mendefinisikan tabel barang pada database
+Pada tahap ini, kita akan mengganti data statis dengan database sungguhan. Kita menggunakan Drizzle ORM, sebuah **Object-Relational Mapper** modern yang sangat ringan dan memiliki dukungan TypeScript tingkat tinggi.
 
 Pertama-tama kita harus menginstall dependensi yang membantu aplikasi kita bisa berkomunikasi dengan database yaitu:
 
@@ -277,12 +271,13 @@ bun add -D drizzle-kit
 
 Setelah terinstall, kita akan ke tahap konfigurasi
 
+### A. Konfigurasi Koneksi & Keamanan
+
 #### 📁 File: `.env`
 
-Gunakan file `.env` untuk menyimpan rahasia database (Host, User, Password) agar aman.
-Nama database kita pakai **restful_api_db**. 
+Jangan pernah menulis kredensial database langsung di dalam kode. Gunakan *.env* untuk keamanan, dan karena menyimpan kredensial maka jangan lupa tambahkan *.env* di `.gitignore`
 
-Jangan lupa untuk membuat databasenya terlebih dahulu
+Nama database kita pakai **restful_api_db**, jangan lupa untuk membuat databasenya terlebih dahulu
 
 ```plaintext
 DB_HOST=localhost
@@ -296,10 +291,9 @@ PORT=3000
 
 #### 📁 File: `/src/config/database/database.config.ts`
 
-Pada file ini kita akan membuat konfigurasi koneksi databasenya.
+Kita menggunakan teknik Connection Pooling agar aplikasi tetap stabil meskipun menangani banyak pengguna secara bersamaan.
 
 ```typescript
-import { Elysia } from "elysia";
 import { drizzle } from "drizzle-orm/mysql2";
 import { createPool } from "mysql2/promise";
 
@@ -334,33 +328,13 @@ Dalam konfigurasi kita membuat:
 
 **`drizle(pool)`** Membungkus pool MySQL ke dalam Drizzle. Mulai detik ini, kita tidak perlu lagi menulis perintah SQL manual seperti `SELECT * FROM...`, melainkan bisa menggunakan fungsi Typescript seperti `db.select().from(...)`
 
-**`checkDbConnection`** Jika database mati atau password salah saat aplikasi di start, aplikasi akan langsung berhenti `(process.exit(1))` daripada berjalan dalam keadaan rusak.
+**`checkDbConnection`** Memastikan server tidak berjalan "setengah rusak". Lebih baik aplikasi mati di awal daripada memberikan error misterius saat user sedang melakukan transaksi.
 
 **`connection.release()`** Sangat penting! Setelah mencoba koneksi, kita harus mengembalikannya ke "kolam" agar bisa dipakai orang lain. Jika tidak, kolam akan penuh dan server akan macet.
 
-### B. Inisialisasi Tabel Barng
-
-Setelah mengatur koneksi, langkah selanjutnya adalah mendefinisikan struktur tabel.
-
-#### 📁 File: `/src/apps/barang/barang.model.ts`
-
-Pada file ini kita akan membuat table **barang_tab** pada database kita
-
-```typescript
-import { mysqlTable, varchar, decimal, text, int } from "drizzle-orm/mysql-core";
-
-export const barangTable = mysqlTable("barang_tab", {
-    id: int("id").autoincrement().primaryKey(),
-    uuid: varchar("uuid", { length: 36 }).$default(() => crypto.randomUUID()),
-    nama: varchar("nama", { length: 255 }).notNull(),
-    harga: decimal("harga", { precision: 12, scale: 2 }).notNull(),
-    detail: text("detail")
-});
-```
-
 #### 📁 File: `drizzle.config.ts`
 
-Pada file ini kita perlu memberitahukan ke drizzle letak schema kita
+Pada file ini kita perlu memberitahukan ke drizzle letak model-model kita berada
 
 ```typescript
 import { defineConfig } from "drizzle-kit";
@@ -375,36 +349,57 @@ export default defineConfig({
 });
 ```
 
-#### 📁 File: `package.json`
+### B. Implementasi Fail Fast & Gracefull Shutdown
 
-Tambahkan beberapa perintah drizzle
+#### 📁 File: `/src/index.ts (Main file)`
 
-```json
-"scripts": {
-  "dev": "bun run --watch src/index.ts",
-  "db:generate": "drizzle-kit generate",
-  "db:migrate": "drizzle-kit migrate",
-  "db:studio": "drizzle-kit studio"
+Kita perbaharui `index.ts` dengan *fail fast* untuk mengecek dulu koneksi databasenya sebelum aplikasi benar-benar berjalan agar jika tidak terjadi error ketika terjadi request data, dan juga kita menambahkan *gracefull shutdown* agar ketika aplikasi dimatikan maka aplikasi akan menyelesaikan request yang ada lalu aplikasi dihentikan, dan juga dalam proses tersebut database juga diputuskan koneksinya
+
+```typescript
+import { Elysia } from "elysia";
+import { apiRoutes } from "./routes";
+import { checkDbConnection, db } from "./common/config/database/database.config";
+
+const app = new Elysia()
+    .use(apiRoutes)
+
+const shutdown = async () => {
+    console.log(`APPLICATION: Graceful shutdown START`)
+    
+    await app.stop()
+    console.log(`APPLICATION: Request handler stoped`)
+
+    await db.$client.end();
+    console.log(`DATABASE: End connection`)
+
+    process.exit(0);
+};
+
+const startServer = async () => {
+    await checkDbConnection();
+
+    app
+        .listen(Number(Bun.env.PORT), (server) => {
+            console.log(`APPLICATION: Running on http://${server?.hostname}:${server?.port}`)
+        });
 }
-```
 
-Lalu jalankan perintah ini untuk membuat migrasi database
+startServer();
 
-```bash
-bun db:generate
-bun db:migrate
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);
 ```
 
 Setelah perintah dijalankan maka ada ada table barang_tab pada database.
 
-6\. Implementasi CRUD & Global Error Handling
+6\. Implementasi Global Error Handling, Struktur Response, dan CRUD
 ---------------------------------------
 ```plaintext
 src/
 ├── apps/
 │   └── barang/
 │       |── barang.handler.ts
-│       |── barang.model.ts
+│       |── barang.model.ts (+)
 │       |── barang.route.ts
 │       |── barang.schema.ts (+)
 │       |── barang.repository.ts
@@ -415,7 +410,7 @@ src/
 │   |       └── database.config.ts
 │   |── errors/ (+)
 │   |   └── app.error.ts (+)
-│   |── middleware/ (+)
+│   |── middlewares/ (+)
 │   |   └── error.middleware.ts (+)
 │   └── utils/ (+)
 │       └── response.util.ts (+)
@@ -427,11 +422,13 @@ drizzle.config.ts
 package.json
 ```
 
-Pada tahap ini, kita akan membangun fungsi Tambah, Kurang, Edit, Hapus (CRUD), dan juga membangun Sistem Keamanan Error agar jika aplikasi Error di tengah jalan, pengguna tetap mendapatkan pesan yang rapi.
+Pada tahap ini, kita akan membangun fungsi Tambah, Baca, Edit, dan Hapus (CRUD). Selain itu, kita akan membangun Sistem Keamanan Error agar jika terjadi kegagalan sistem, pengguna tetap mendapatkan respon yang rapi dan seragam, bukan pesan teknis yang membingungkan.
+
+### A. Strukturisasi Response
 
 #### 📁 File: `/src/common/utils/response.util.ts`
 
-Tunjuannya untuk standarisasi response API. Jangan biarkan format respon berbeda-beda di setiap file agar tim Frontend Anda tidak pusing.
+Tunjuannya untuk Strukturisasi response API. Jangan biarkan format respon berbeda-beda di setiap file agar tim Frontend kita tidak pusing.
 
 ```typescript
 export const ApiResponseUtil = {
@@ -449,6 +446,8 @@ export const ApiResponseUtil = {
     })
 };
 ```
+
+### B. Implementasi Error Handler
 
 #### 📁 File: `/src/common/errors/app.error.ts`
 
@@ -486,7 +485,7 @@ Sebagai "Jaring Pengaman" dari setiap error yang terjadi di aplikasi kita akan d
 ```typescript
 import { Elysia } from "elysia";
 import { AppError } from "../errors/app.error";
-import { ApiResponseUtil } from "../utils/response.utils";
+import { ApiResponseUtil } from "../utils/response.util";
 
 export const errorMiddleware = (app: Elysia) =>
     app
@@ -516,7 +515,7 @@ export const errorMiddleware = (app: Elysia) =>
                 });
 
                 return ApiResponseUtil.error({
-                    type: "VALIDATION",
+                    code: "VALIDATION",
                     message: "Invalid Request",
                     details: formattedErrors
                 })
@@ -524,12 +523,72 @@ export const errorMiddleware = (app: Elysia) =>
 
             set.status = 500;
             return ApiResponseUtil.error({
-                type: "INTERNAL_SERVER_ERROR",
+                code: "INTERNAL_SERVER_ERROR",
                 message: "Internal Server Error"
             })
         });
 ```
 
+#### 📁 File: `/src/index.ts (Main file)`
+
+Kita akan mengimplementasikan error middleware pada file utama.
+
+```typescript
+import { Elysia } from "elysia";
+import { apiRoutes } from "./routes";
+import { checkDbConnection, db } from "./common/config/database/database.config";
+import { errorMiddleware } from "./common/middlewares/error.middleware";
+
+const app = new Elysia()
+    .use(errorMiddleware)
+    .use(apiRoutes)
+
+const shutdown = async () => {
+    console.log(`APPLICATION: Graceful shutdown START`)
+    
+    await app.stop()
+    console.log(`APPLICATION: Request handler stoped`)
+
+    await db.$client.end();
+    console.log(`DATABASE: End connection`)
+
+    process.exit(0);
+};
+
+const startServer = async () => {
+    await checkDbConnection();
+
+    app
+        .listen(Number(Bun.env.PORT), (server) => {
+            console.log(`APPLICATION: Running on http://${server?.hostname}:${server?.port}`)
+        });
+}
+
+startServer();
+
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);
+```
+
+### B. Implementasi Logika Bisnis (CRUD)
+
+Langkah selanjutnya adalah mendefinisikan struktur tabel.
+
+#### 📁 File: `/src/apps/barang/barang.model.ts`
+
+Pada file ini kita akan membuat table **barang_tab** pada database kita
+
+```typescript
+import { mysqlTable, varchar, decimal, text, int } from "drizzle-orm/mysql-core";
+
+export const barangTable = mysqlTable("barang_tab", {
+    id: int("id").autoincrement().primaryKey(),
+    uuid: varchar("uuid", { length: 36 }).$default(() => crypto.randomUUID()),
+    nama: varchar("nama", { length: 255 }).notNull(),
+    harga: decimal("harga", { precision: 12, scale: 2 }).notNull(),
+    detail: text("detail")
+});
+```
 #### 📁 File: `/src/apps/barang/barang.repository.ts`
 
 Pada tahap ini kita akan melakukan eksekusi data barang langsung dari database. berikut langkah-langkahnya.
@@ -576,11 +635,11 @@ import { barangRepository } from "./barang.repository";
 
 export const barangService = {
     getAllBarangService: async () => {
-        const data = await repo.getAllBarangRepository()
+        const data = await barangRepository.getAllBarangRepository()
         return data
     },
     getBarangByUuidService: async (uuid: string) => {
-        const data = await repo.getBarangByUuidRepository(uuid)
+        const data = await barangRepository.getBarangByUuidRepository(uuid)
 
         if (!data) {
             throw new NotFoundError
@@ -592,25 +651,25 @@ export const barangService = {
         const uuid = crypto.randomUUID()
         data.uuid = uuid
 
-        const created = await repo.createBarangRepository(data)
+        const created = await barangRepository.createBarangRepository(data)
 
         if (!created || created[0].affectedRows == 0) {
             throw new BadRequestError
         }
 
-        return await repo.getBarangByUuidRepository(uuid)
+        return await barangRepository.getBarangByUuidRepository(uuid)
     },
     updateBarangService: async (uuid: string, data: any) => {
-        const updated = await repo.updateBarangRepository(uuid, data)
+        const updated = await barangRepository.updateBarangRepository(uuid, data)
 
         if (!updated || updated[0].affectedRows == 0) {
             throw new NotFoundError
         }
 
-        return await repo.getBarangByUuidRepository(uuid)
+        return await barangRepository.getBarangByUuidRepository(uuid)
     },
     deleteBarangService: async (uuid: string) => {
-        const deleted = await repo.deleteBarangRepository(uuid)
+        const deleted = await barangRepository.deleteBarangRepository(uuid)
 
         if (!deleted || deleted[0].affectedRows == 0) {
             throw new NotFoundError
@@ -624,25 +683,26 @@ export const barangService = {
 Disini kita perbaharui handlernya dengan mengambil data pada service dan mengimplemetasikan ApiResponseUtil agar setiap response ke client selalu seragam
 
 ```typescript
-import { ApiResponseUtil } from "../../common/utils/response.utils";
+import { ApiResponseUtil } from "../../common/utils/response.util";
+import { barangService } from "./barang.service";
 
 export const barangHandler = {
     getAllBarangHandler: async () => {
-        const data = await service.getAllBarangService()
+        const data = await barangService.getAllBarangService()
         return ApiResponseUtil.success({
             data,
             message: "Get All Data Success"
         })
     },
     getBarangByUuidHandler: async ({ params }: any) => {
-        const data = await service.getBarangByUuidService(params.uuid)
+        const data = await barangService.getBarangByUuidService(params.uuid)
         return ApiResponseUtil.success({
             data,
             message: "Get Data Success"
         })
     },
     createBarangHandler: async ({ body, set }: any) => {
-        const created = await service.createBarangService(body)
+        const created = await barangService.createBarangService(body)
         set.status = 201
         return ApiResponseUtil.success({
             data: created,
@@ -650,14 +710,14 @@ export const barangHandler = {
         })
     },
     updateBarangHandler: async ({ body, params, set }: any) => {
-        const updated = await service.updateBarangService(params.uuid, body)
+        const updated = await barangService.updateBarangService(params.uuid, body)
         return ApiResponseUtil.success({
             data: updated,
             message: "Update Data Success"
         })
     },
     deleteBarangHandler: async ({ params, set }: any) => {
-        await service.deleteBarangService(params.uuid)
+        await barangService.deleteBarangService(params.uuid)
         set.status = 204
     }
 }
@@ -713,48 +773,31 @@ export const barangRoute = (app: Elysia) => {
 };
 ```
 
-#### 📁 File: `/src/index.ts (Main file)`
+### C. Menjalankan Migrasi
 
-Kita perbaharui index.ts untuk mengecek dulu koneksi databasenya sebelum aplikasi benar-benar berjalan agar jika tidak terjadi error ketika terjadi request data,
-dan juga kita menambahkan gracefull shutdown agar ketika aplikasi dimatikan maka aplikasi akan menyelesaikan request yang ada lalu aplikasi dihentikan, dan juga dalam proses tersebut database juga diputuskan koneksinya
+#### 📁 File: `package.json`
 
-```typescript
-import { Elysia } from "elysia";
-import { apiRoutes } from "./routes";
-import { checkDbConnection, db } from "./common/config/database/database.config";
-import { errorMiddleware } from "./common/middleware/error.middleware";
+Tambahkan skrip berikut pada `package.json` untuk memudahkan manajemen database:
 
-const app = new Elysia()
-    .use(errorMiddleware)
-    .use(apiRoutes)
+Sekarang, sinkronkan kode kita dengan database asli melalui terminal:
+1. Generate: Membuat file rencana migrasi (SQL).
+2. Migrate: Menerapkan perubahan ke database MySQL.
 
-const shutdown = async () => {
-    appLogger.info(`APPLICATION: Graceful shutdown START`)
-    
-    await app.stop()
-    appLogger.info(`APPLICATION: Request handler stoped`)
-
-    await db.$client.end();
-    appLogger.info(`DATABASE: End connection`)
-
-    process.exit(0);
-};
-
-const startServer = async () => {
-    await checkDbConnection();
-
-    app
-        .listen(Number(Bun.env.PORT), (server) => {
-            appLogger.info(`APPLICATION: Running on http://${server?.hostname}:${server?.port}`)
-        });
+```json
+"scripts": {
+  "dev": "bun run --watch src/index.ts",
+  "db:generate": "drizzle-kit generate",
+  "db:migrate": "drizzle-kit migrate",
+  "db:studio": "drizzle-kit studio"
 }
-
-startServer();
-
-process.on('SIGINT', shutdown);
-process.on('SIGTERM', shutdown);
 ```
 
+Lalu jalankan perintah ini untuk membuat migrasi database
+
+```bash
+bun db:generate
+bun db:migrate
+```
 
 7\. Implementasi Dokumentasi Swagger
 ---------------------------------------
@@ -785,7 +828,7 @@ src/
 │   |       └── database.config.ts
 │   |── errors/
 │   |   └── app.error.ts
-│   |── middleware/
+│   |── middlewares/
 │   |   └── error.middleware.ts
 │   |── schemas/ (+)
 │   |   └── response.schema.ts (+)
@@ -801,7 +844,7 @@ package.json
 
 #### 📁 File: `/src/common/schemas/response.schema.ts`
 
-Kita akan mendefinisikan Standar Kontrak Respon (Output Contract). File ini memastikan bahwa setiap data yang keluar dari server selalu dibungkus dalam struktur yang konsisten, sekaligus memvalidasi bahwa server tidak mengirimkan data yang menyimpang dari aturan.
+Kita akan mendefinisikan **Stkitar Kontrak Respon (Output Contract)**. File ini memastikan bahwa setiap data yang keluar dari server selalu dibungkus dalam struktur yang konsisten, sekaligus memvalidasi bahwa server tidak mengirimkan data yang menyimpang dari aturan.
 
 ```typescript
 import { t } from "elysia";
@@ -815,7 +858,7 @@ export const BaseResponseSchema = (data: any) => t.Object({
 
 #### 📁 File: `/src/apps/barang/barang.schema.ts`
 
-Di sini kita menambahkan `BarangResponseSchema` untuk membatasi data apa saja yang boleh terlihat oleh publik (misalnya, menyembunyikan kolom sensitif).
+Di sini kita menambahkan **BarangResponseSchema**. Selain untuk Swagger, ini berfungsi sebagai **Data Masking**—memastikan hanya kolom yang diizinkan yang terkirim ke publik (menyembunyikan kolom sensitif seperti ID internal).
 
 ```typescript
 import { t } from "elysia";
@@ -845,15 +888,15 @@ export const BarangResponseSchema = t.Object({
 });
 ```
 
-#### 📁 File: `/src/apps/barang/barang.routes.ts`
+#### 📁 File: `/src/apps/barang/barang.route.ts`
 
-Menghubungkan Handler dengan Dokumentasi. Kita menggunakan properti detail untuk memberikan narasi pada setiap endpoint.
+Menghubungkan Handler dengan Dokumentasi. Kita menggunakan properti detail untuk memberikan narasi dan response untuk mengunci kontrak data.
 
 ```typescript
-import { BarangBodySchema, BarangResponseSchema } from "./barang.schema";
 import { BaseResponseSchema } from "../../common/schemas/response.schema";
 import Elysia, { t } from "elysia";
 import { barangHandler } from "./barang.handler";
+import { BarangBodySchema, BarangResponseSchema } from "./barang.schema";
 
 export const barangRoute = (app: Elysia) => {
     return app
@@ -881,7 +924,6 @@ export const barangRoute = (app: Elysia) => {
                     }
                 })
                 .post("/", barangHandler.createBarangHandler, {
-                    roles: ["super_admin"],
                     body: BarangBodySchema,
                     detail: {
                         tags: ["Barang"],
@@ -892,7 +934,6 @@ export const barangRoute = (app: Elysia) => {
                     }
                 })
                 .put("/:uuid", barangHandler.updateBarangHandler, {
-                    roles: ["super_admin"],
                     params: t.Object({
                         uuid: t.String({ format: 'uuid' })
                     }),
@@ -906,7 +947,6 @@ export const barangRoute = (app: Elysia) => {
                     }
                 })
                 .delete("/:uuid", barangHandler.deleteBarangHandler, {
-                    roles: ["super_admin"],
                     params: t.Object({
                         uuid: t.String({ format: 'uuid' })
                     }),
@@ -921,13 +961,13 @@ export const barangRoute = (app: Elysia) => {
 
 #### 📁 File: `/src/index.ts (Main file)`
 
-Kita akan memasang Swagger di pintu utama aplikasi agar bisa diakses secara global.
+Memasang Swagger di gerbang utama aplikasi agar dapat diakses melalui browser.
 
 ```typescript
 import { Elysia } from "elysia";
 import { apiRoutes } from "./routes";
 import { checkDbConnection, db } from "./common/config/database/database.config";
-import { errorMiddleware } from "./common/middleware/error.middleware";
+import { errorMiddleware } from "./common/middlewares/error.middleware";
 import swagger from "@elysiajs/swagger";
 
 const app = new Elysia()
@@ -945,13 +985,13 @@ const app = new Elysia()
     .use(apiRoutes)
 
 const shutdown = async () => {
-    appLogger.info(`APPLICATION: Graceful shutdown START`)
+    console.log(`APPLICATION: Graceful shutdown START`)
     
     await app.stop()
-    appLogger.info(`APPLICATION: Request handler stoped`)
+    console.log(`APPLICATION: Request handler stoped`)
 
     await db.$client.end();
-    appLogger.info(`DATABASE: End connection`)
+    console.log(`DATABASE: End connection`)
 
     process.exit(0);
 };
@@ -961,7 +1001,7 @@ const startServer = async () => {
 
     app
         .listen(Number(Bun.env.PORT), (server) => {
-            appLogger.info(`APPLICATION: Running on http://${server?.hostname}:${server?.port}`)
+            console.log(`APPLICATION: Running on http://${server?.hostname}:${server?.port}`)
         });
 }
 
@@ -1001,12 +1041,12 @@ src/
 │   |       └── logging.config.ts (+)
 │   |── errors/
 │   |   └── app.error.ts
-│   |── middleware/
+│   |── middlewares/
 │   |   |── error.middleware.ts
 │   |   └── logging.middleware.ts (+)
 │   |── schemas/
 │   |   └── response.schema.ts
-│   |── types/
+│   |── interface/
 │   |   └── context.ts (+)
 │   └── utils/
 │       |── app.util.ts (+)
@@ -1085,7 +1125,7 @@ export const appLogger = pino(
 );
 ```
 
-#### 📁 File: `/src/common/types/context.ts`
+#### 📁 File: `/src/common/interface/context.ts`
 
 Pada setiap request kita akan menyimpan beberapa data penting, untuk data tersebut mudah diakses maka kita akan membuat typesnya
 
@@ -1101,14 +1141,14 @@ export interface RequestMeta {
 }
 ```
 
-#### 📁 File: `/src/common/middleware/logging.middleware.ts`
+#### 📁 File: `/src/common/middlewares/logging.middleware.ts`
 
 Disini kita membuat middlewarenya agar bisa dipakai di semua handler dan service, dibuatkan di dalam derive agar setiap request id dapat dicatat jika response masuk
 
 ```typescript
 import Elysia from "elysia"
 import { appLogger } from "../config/logging/logging.config"
-import { RequestMeta } from "../types/context"
+import { RequestMeta } from "../interface/context"
 
 export const logMiddleware = (app: Elysia) => app
     .decorate("appLogger", appLogger)
@@ -1146,14 +1186,14 @@ export const logMiddleware = (app: Elysia) => app
     })
 ```
 
-#### 📁 File: `/src/common/middleware/error.middleware.ts`
+#### 📁 File: `/src/common/middlewares/error.middleware.ts`
 
 Disini kita membuat log untuk error handler.
 
 ```typescript
 import { Elysia } from "elysia";
 import { AppError } from "../errors/app.error";
-import { ApiResponseUtil } from "../utils/response.utils";
+import { ApiResponseUtil } from "../utils/response.util";
 import { AppUtil } from "../utils/app.util";
 
 export const errorMiddleware = (app: Elysia) =>
@@ -1193,7 +1233,7 @@ export const errorMiddleware = (app: Elysia) =>
                 });
 
                 return ApiResponseUtil.error({
-                    type: "VALIDATION",
+                    code: "VALIDATION",
                     message: "Invalid Request",
                     details: formattedErrors
                 })
@@ -1201,7 +1241,7 @@ export const errorMiddleware = (app: Elysia) =>
 
             set.status = 500;
             return ApiResponseUtil.error({
-                type: "INTERNAL_SERVER_ERROR",
+                code: "INTERNAL_SERVER_ERROR",
                 message: "Internal Server Error"
             })
         });
@@ -1247,10 +1287,10 @@ Daftarkan pino di index.ts (Main file)
 import { Elysia } from "elysia";
 import { apiRoutes } from "./routes";
 import { checkDbConnection, db } from "./common/config/database/database.config";
-import swagger from "@elysiajs/swagger";
 import { appLogger } from "./common/config/logging/logging.config";
-import { logMiddleware } from "./common/middleware/logging.middleware";
-import { errorMiddleware } from "./common/middleware/error.middleware";
+import { logMiddleware } from "./common/middlewares/logging.middleware";
+import { errorMiddleware } from "./common/middlewares/error.middleware";
+import swagger from "@elysiajs/swagger";
 
 const app = new Elysia()
     .use(swagger({
@@ -1264,7 +1304,6 @@ const app = new Elysia()
         }
     }))
     .use(logMiddleware)
-    .use(dbPlugin)
     .use(errorMiddleware)
     .use(apiRoutes)
 
@@ -1355,7 +1394,7 @@ export const barangHandler = {
 
 ```typescript
 import { BadRequestError, NotFoundError } from "../../common/errors/app.error";
-import { RequestMeta } from "../../common/types/context";
+import { RequestMeta } from "../../common/interface/context";
 import { barangRepository } from "./barang.repository";
 
 export const barangService = {
@@ -1379,7 +1418,7 @@ export const barangService = {
         const uuid = crypto.randomUUID()
         data.uuid = uuid
 
-        const created = await barangRepository.createBarangRepository(data, meta)
+        const created = await barangRepository.createBarangRepository(data)
 
         if (!created || created[0].affectedRows == 0) {
             throw new BadRequestError
@@ -1389,7 +1428,7 @@ export const barangService = {
     },
     updateBarangService: async (uuid: string, data: any, meta: RequestMeta) => {
         meta.log.info({ uuid, data }, "SERVICE: barangService.updateBarangService called")
-        const updated = await barangRepository.updateBarangRepository(uuid, data, meta)
+        const updated = await barangRepository.updateBarangRepository(uuid, data)
 
         if (!updated || updated[0].affectedRows == 0) {
             throw new NotFoundError
@@ -1399,7 +1438,7 @@ export const barangService = {
     },
     deleteBarangService: async (uuid: string, meta: RequestMeta) => {
         meta.log.info({ uuid }, "SERVICE: barangService.deleteBarangService called")
-        const deleted = await barangRepository.deleteBarangRepository(uuid, meta)
+        const deleted = await barangRepository.deleteBarangRepository(uuid)
 
         if (!deleted || deleted[0].affectedRows == 0) {
             throw new NotFoundError
@@ -1410,7 +1449,7 @@ export const barangService = {
 
 9\. Menambahkan User, Role & JWT
 ---------------------------------------
-Langkah berikutnya adalah membuat fitur login sederhana user, role dan menggunakan JWT untuk keamanan
+Keamanan adalah fondasi utama dari API profesional. Kita akan menggunakan JSON Web Token (JWT) dengan strategi `Dual-Token (Access & Refresh Token)`. Access Token digunakan untuk otorisasi cepat, sementara Refresh Token (disimpan di HttpOnly Cookie) digunakan untuk menjaga sesi pengguna tetap aman tanpa perlu login ulang berkali-kali.
 
 ```bash
 bun add @elysiajs/jwt
@@ -1454,13 +1493,13 @@ src/
 │   |       └── logging.config.ts
 │   |── errors/
 │   |   └── app.error.ts
-│   |── middleware/
+│   |── middlewares/
 │   |   |── jwt.middleware.ts (+)
 │   |   |── error.middleware.ts
 │   |   └── logging.middleware.ts
 │   |── schemas/
 │   |   └── response.schema.ts
-│   |── types/
+│   |── interface/
 │   |   └── context.ts
 │   └── utils/
 │       |── app.util.ts
@@ -1499,7 +1538,7 @@ export class AppError extends Error {
     constructor(
         public statusCode: number,
         public message: string,
-        public type: string
+        public code: string
     ) {
         super(message);
         this.name = 'AppError';
@@ -1527,7 +1566,11 @@ export class UnauthorizedError extends AppError {
 
 #### 📁 File: `/src/common/config/auth/jwt.config.ts`
 
-Disini kita akan mengkonfigurasi accessToken dan refreshToken
+Kita memisahkan tanggung jawab token:
+
+**Access Token**: Masa berlaku singkat (15 menit), dikirim via Header Authorization.
+
+**Refresh Token**: Masa berlaku lama (7 hari), disimpan di database dan dikirim via Cookie untuk keamanan maksimal terhadap serangan XSS.
 
 ```typescript
 import jwt from "@elysiajs/jwt";
@@ -1551,10 +1594,9 @@ export const jwtPlugin = (app: Elysia) =>
         .use(refreshTokenConfig)
 ```
 
-#### 📁 File: `/src/common/middleware/jwt.middleware.ts`
+#### 📁 File: `/src/common/middlewares/jwt.middleware.ts`
 
-Kita akan membuat jwtMiddelware, middleware ini berfungsi untuk mengecek apakah token yang dikirimkan atau tidak
-
+Bertugas sebagai "Satpam". Kita memeriksa setiap request yang masuk, memverifikasi token, dan menempelkan identitas user ke dalam meta request.
 
 ```typescript
 import Elysia from "elysia";
@@ -1630,10 +1672,10 @@ export const tokenTable = mysqlTable("token_tab", {
 
 ```typescript
 import { eq, InferInsertModel } from "drizzle-orm";
-import { DB } from "../../../common/config/database/database.config";
 import { tokenTable } from "./token.model";
+import { db } from "../../../common/config/database/database.config";
 
-export const tokenRepository = (db: DB) => ({
+export const tokenRepository = {
     createUserTokenRepository: async (data: InferInsertModel<typeof tokenTable>) => {
         return await db
             .insert(tokenTable)
@@ -1652,7 +1694,7 @@ export const tokenRepository = (db: DB) => ({
     deleteUserTokenByUserUuidRepository: async (userUuid: string) => {
         await db.delete(tokenTable).where(eq(tokenTable.userUuid, userUuid))
     }
-})
+}
 ```
 #### 📁 File: `/src/apps/auth/user-role/user-role.model.ts`
 
@@ -1673,11 +1715,11 @@ export const userRoleTable = mysqlTable("user_role_tab", {
 
 ```typescript
 import { eq } from "drizzle-orm";
-import { DB } from "../../../common/config/database/database.config";
 import { roleTable } from "../role/role.model";
 import { userRoleTable } from "./user-role.model";
+import { db } from "../../../common/config/database/database.config";
 
-export const userRoleRepository = (db: DB) => ({
+export const userRoleRepository = {
     getRoleListByUserUUIDRepository: async (userUuid: string) => {
         return await db
             .select({
@@ -1687,7 +1729,7 @@ export const userRoleRepository = (db: DB) => ({
             .leftJoin(roleTable, eq(roleTable.uuid, userRoleTable.roleUuid))
             .where(eq(userRoleTable.userUuid, userUuid))
     }
-})
+}
 ```
 
 
@@ -1695,10 +1737,10 @@ export const userRoleRepository = (db: DB) => ({
 
 ```typescript
 import { eq, InferInsertModel } from "drizzle-orm";
-import { DB } from "../../../common/config/database/database.config";
+import { db } from "../../../common/config/database/database.config";
 import { userTable } from "./user.model";
 
-export const userRepository = (db: DB) => ({
+export const userRepository = {
     getUserLoginDataByUsernameRepository: async (username: string) => {
         const [user] = await db
             .select({
@@ -1726,7 +1768,7 @@ export const userRepository = (db: DB) => ({
 
         return user
     }
-})
+}
 ```
 
 #### 📁 File: /src/apps/auth/user/user.service.ts
@@ -1737,15 +1779,11 @@ import { tokenRepository } from "../token/token.repository"
 import { userRoleRepository } from "../user-role/user-role.repository"
 import { userRepository } from "./user.repository"
 
-type Repo = ReturnType<typeof userRepository>
-type UserRoleRepo = ReturnType<typeof userRoleRepository>
-type TokenRepo = ReturnType<typeof tokenRepository>
-
-export const userService = (repo: Repo, userRoleRepo: UserRoleRepo, tokenRepo: TokenRepo) => ({
+export const userService = {
     loginService: async (data: any, accessTokenConfig: any, refreshTokenConfig: any, meta: any) => {
         meta.log.info(data, "SERVICE: userService.loginService called")
 
-        const user = await repo.getUserLoginDataByUsernameRepository(data.username)
+        const user = await userRepository.getUserLoginDataByUsernameRepository(data.username)
 
         if (!user) throw new UnauthorizedError("Invalid username or password")
 
@@ -1753,7 +1791,7 @@ export const userService = (repo: Repo, userRoleRepo: UserRoleRepo, tokenRepo: T
 
         if (!isMatch) throw new UnauthorizedError("Invalid username or password")
 
-        const roles = await userRoleRepo.getRoleListByUserUUIDRepository(user.uuid)
+        const roles = await userRoleRepository.getRoleListByUserUUIDRepository(user.uuid)
 
         const accessTokenPayload = {
             sub: user.uuid,
@@ -1770,7 +1808,7 @@ export const userService = (repo: Repo, userRoleRepo: UserRoleRepo, tokenRepo: T
         const expiresAt = new Date()
         expiresAt.setDate(expiresAt.getDate() + 7)
 
-        await tokenRepo.createUserTokenRepository({
+        await tokenRepository.createUserTokenRepository({
             userUuid: user.uuid,
             expiresAt,
             refreshToken,
@@ -1789,16 +1827,16 @@ export const userService = (repo: Repo, userRoleRepo: UserRoleRepo, tokenRepo: T
 
         if (!refreshTokenVerify) throw new UnauthorizedError("Invalid refresh token")
 
-        const tokenOnDB = await tokenRepo.getUserTokenByRefreshTokenRepository(refreshToken)
+        const tokenOnDB = await tokenRepository.getUserTokenByRefreshTokenRepository(refreshToken)
 
         if (!tokenOnDB) throw new UnauthorizedError
 
         if (new Date() > tokenOnDB.expiresAt) {
-            await tokenRepo.deleteUserTokenByUserUuidRepository(refreshTokenVerify.sub)
+            await tokenRepository.deleteUserTokenByUserUuidRepository(refreshTokenVerify.sub)
             throw new UnauthorizedError("Refresh token expired")
         }
 
-        const roles = await userRoleRepo.getRoleListByUserUUIDRepository(tokenOnDB.userUuid)
+        const roles = await userRoleRepository.getRoleListByUserUUIDRepository(tokenOnDB.userUuid)
 
         const accessTokenPayload = {
             sub: tokenOnDB.userUuid,
@@ -1818,7 +1856,7 @@ export const userService = (repo: Repo, userRoleRepo: UserRoleRepo, tokenRepo: T
             algorithm: "bcrypt"
         })
 
-        await repo.registerUserRepository({
+        await userRepository.registerUserRepository({
             nama: data.nama,
             password: passwordHash,
             username: data.username,
@@ -1828,7 +1866,7 @@ export const userService = (repo: Repo, userRoleRepo: UserRoleRepo, tokenRepo: T
     getUserInfoService: async (meta: any) => {
         meta.log.info("SERVICE: userService.getUserInfoService called")
 
-        const data = await repo.getUserInfoRepository(meta.userUuid)
+        const data = await userRepository.getUserInfoRepository(meta.userUuid)
 
         if (!data) throw new BadRequestError
 
@@ -1836,9 +1874,9 @@ export const userService = (repo: Repo, userRoleRepo: UserRoleRepo, tokenRepo: T
     },
     logoutService: async (meta: any) => {
         meta.log.info("SERVICE: userService.logoutService called")
-        await tokenRepo.deleteUserTokenByUserUuidRepository(meta.userUuid)
+        await tokenRepository.deleteUserTokenByUserUuidRepository(meta.userUuid)
     }
-})
+}
 ```
 
 #### 📁 File: /src/apps/auth/user/user.handler.ts
@@ -1848,13 +1886,11 @@ import { AppUtil } from "../../../common/utils/app.util"
 import { ApiResponseUtil } from "../../../common/utils/response.util"
 import { userService } from "./user.service"
 
-type Service = ReturnType<typeof userService>
-
-export const userHandler = (service: Service) => ({
+export const userHandler = {
     loginHandler: async ({ body, accessTokenConfig, refreshTokenConfig, set, meta }: any) => {
         meta.log.info("HANDLER: userHandler.loginHandler hit")
 
-        const token = await service.loginService(body, accessTokenConfig, refreshTokenConfig, meta)
+        const token = await userService.loginService(body, accessTokenConfig, refreshTokenConfig, meta)
 
         set.cookie = {
             refreshToken: {
@@ -1876,7 +1912,7 @@ export const userHandler = (service: Service) => ({
 
         const refreshTokenGet = refreshToken.value
 
-        const token = await service.refreshUserService(refreshTokenGet, accessTokenConfig, refreshTokenConfig, meta)
+        const token = await userService.refreshUserService(refreshTokenGet, accessTokenConfig, refreshTokenConfig, meta)
 
         return ApiResponseUtil.success({
             data: token
@@ -1885,7 +1921,7 @@ export const userHandler = (service: Service) => ({
     registerHandler: async ({ body, set, meta }: any) => {
         meta.log.info("HANDLER: userHandler.registerHandler hit")
 
-        await service.registerService(body, meta)
+        await userService.registerService(body, meta)
 
         set.status = 201
         return ApiResponseUtil.success({
@@ -1895,7 +1931,7 @@ export const userHandler = (service: Service) => ({
     getUserInfoHandler: async ({ meta }: any) => {
         meta.log.info("HANDLER: userHandler.getUserInfoHandler hit")
 
-        const data = await service.getUserInfoService(meta)
+        const data = await userService.getUserInfoService(meta)
 
         return ApiResponseUtil.success({
             data
@@ -1903,13 +1939,13 @@ export const userHandler = (service: Service) => ({
     },
     logoutHandler: async ({ cookie: { refreshToken }, set, meta }: any) => {
         meta.log.info("HANDLER: userHandler.logoutHandler hit")
-        await service.logoutService(meta)
+        await userService.logoutService(meta)
 
         await refreshToken.remove()
 
         set.status = 204
     }
-})
+}
 ```
 
 #### 📁 File: /src/apps/auth/user/user.schema.ts
@@ -1961,33 +1997,19 @@ export const UserInfoResponseSchema = t.Object({
 #### 📁 File: /src/apps/auth/user/user.route.ts
 
 ```typescript
-import { t } from "elysia";
+import Elysia, { t } from "elysia";
 import { BaseResponseSchema } from "../../../common/schemas/response.schema";
-import { BaseApp } from "../../../common/types/elysia";
-import { tokenRepository } from "../token/token.repository";
-import { userRoleRepository } from "../user-role/user-role.repository";
-import { userHandler } from "./user.handler";
-import { userRepository } from "./user.repository";
 import { UserInfoResponseSchema, UserLoginBodySchema, UserLoginResponseSchema, UserRegisterBodySchema } from "./user.schema";
-import { userService } from "./user.service";
-import { jwtMiddleware } from "../../../common/middleware/jwt.middleware";
+import { jwtMiddleware } from "../../../common/middlewares/jwt.middleware";
+import { userHandler } from "./user.handler";
 
-export const userRoute = (app: BaseApp) => {
-    const db = app.decorator.db
-
-    const repo = userRepository(db)
-    const userRoleRepo = userRoleRepository(db)
-    const tokenRepo = tokenRepository(db)
-
-    const service = userService(repo, userRoleRepo, tokenRepo)
-    const handler = userHandler(service)
-
+export const userRoute = (app: Elysia) => {
     return app
         .group("/user", group =>
             group
                 .group("", noAuthGroup =>
                     noAuthGroup
-                        .post("/login", handler.loginHandler, {
+                        .post("/login", userHandler.loginHandler, {
                             body: UserLoginBodySchema,
                             detail: {
                                 tags: ["User"],
@@ -1997,7 +2019,7 @@ export const userRoute = (app: BaseApp) => {
                                 200: BaseResponseSchema(UserLoginResponseSchema)
                             }
                         })
-                        .get("/refresh", handler.refreshUserHandler, {
+                        .get("/refresh", userHandler.refreshUserHandler, {
                             detail: {
                                 tags: ["User"],
                                 summary: "User Refresh"
@@ -2010,7 +2032,7 @@ export const userRoute = (app: BaseApp) => {
                 .group("", group => 
                     group
                         .use(jwtMiddleware)
-                        .post("/register", handler.registerHandler, {
+                        .post("/register", userHandler.registerHandler, {
                             body: UserRegisterBodySchema,
                             detail: {
                                 tags: ["User"],
@@ -2020,7 +2042,7 @@ export const userRoute = (app: BaseApp) => {
                                 201: BaseResponseSchema(t.Any())
                             }
                         })
-                        .get("/user_info", handler.getUserInfoHandler, {
+                        .get("/user_info", userHandler.getUserInfoHandler, {
                             detail: {
                                 tags: ["User"],
                                 summary: "User Information"
@@ -2029,7 +2051,7 @@ export const userRoute = (app: BaseApp) => {
                                 200: BaseResponseSchema(UserInfoResponseSchema)
                             }
                         })
-                        .delete("/logout", handler.logoutHandler, {
+                        .delete("/logout", userHandler.logoutHandler, {
                             detail: {
                                 tags: ["User"],
                                 summary: "User Logout"
@@ -2045,70 +2067,71 @@ export const userRoute = (app: BaseApp) => {
 Disini kita akan perbaharui untuk semua route barang hanya boleh dilakukan dengan akun yang sudah terauthetikasi
 
 ```typescript
-import { barangRepository } from "./barang.repository";
-import { barangService } from "./barang.service";
-import { barangHandler } from "./barang.handler";
-import { BaseApp } from "../../common/types/elysia";
-import { BarangBodySchema, BarangResponseSchema } from "./barang.schema";
 import { BaseResponseSchema } from "../../common/schemas/response.schema";
-import { t } from "elysia";
-import { jwtMiddleware } from "../../common/middleware/jwt.middleware";
+import Elysia, { t } from "elysia";
+import { barangHandler } from "./barang.handler";
+import { jwtMiddleware } from "../../common/middlewares/jwt.middleware";
+import { BarangBodySchema, BarangResponseSchema } from "./barang.schema";
 
-export const barangRoute = (app: BaseApp) => {
-    const db = app.decorator.db;
-
-    const repo = barangRepository(db);
-    const service = barangService(repo);
-    const handler = barangHandler(service);
-
-    return app.group("/barang", (group) =>
-        group
-            .use(jwtMiddleware)
-            .get("/", handler.getAllBarangHandler, {
-                detail: {
-                    tags: ["Barang"],
-                    summary: "Get All Data Barang"
-                },
-                response: {
-                    200: BaseResponseSchema(t.Array(BarangResponseSchema))
-                }
-            })
-            .get("/:uuid", handler.getBarangByUuidHandler, {
-                detail: {
-                    tags: ["Barang"],
-                    summary: "Get Data Barang"
-                },
-                response: {
-                    200: BaseResponseSchema(BarangResponseSchema)
-                }
-            })
-            .post("/", handler.createBarangHandler, {
-                body: BarangBodySchema,
-                detail: {
-                    tags: ["Barang"],
-                    summary: "Create Data Barang"
-                },
-                response: {
-                    201: BaseResponseSchema(BarangResponseSchema)
-                }
-            })
-            .put("/:uuid", handler.updateBarangHandler, {
-                body: BarangBodySchema,
-                detail: {
-                    tags: ["Barang"],
-                    summary: "Update Data Barang"
-                },
-                response: {
-                    200: BaseResponseSchema(BarangResponseSchema)
-                }
-            })
-            .delete("/:uuid", handler.deleteBarangHandler, {
-                detail: {
-                    tags: ["Barang"],
-                    summary: "Delete Data Barang"
-                }
-            })
-    );
+export const barangRoute = (app: Elysia) => {
+    return app
+        .group("/barang", (group) =>
+            group
+                .use(jwtMiddleware)
+                .get("/", barangHandler.getAllBarangHandler, {
+                    detail: {
+                        tags: ["Barang"],
+                        summary: "Get All Data Barang"
+                    },
+                    response: {
+                        200: BaseResponseSchema(t.Array(BarangResponseSchema))
+                    }
+                })
+                .get("/:uuid", barangHandler.getBarangByUuidHandler, {
+                    params: t.Object({
+                        uuid: t.String({ format: 'uuid' })
+                    }),
+                    detail: {
+                        tags: ["Barang"],
+                        summary: "Get Data Barang"
+                    },
+                    response: {
+                        200: BaseResponseSchema(BarangResponseSchema)
+                    }
+                })
+                .post("/", barangHandler.createBarangHandler, {
+                    body: BarangBodySchema,
+                    detail: {
+                        tags: ["Barang"],
+                        summary: "Create Data Barang"
+                    },
+                    response: {
+                        201: BaseResponseSchema(BarangResponseSchema)
+                    }
+                })
+                .put("/:uuid", barangHandler.updateBarangHandler, {
+                    params: t.Object({
+                        uuid: t.String({ format: 'uuid' })
+                    }),
+                    body: BarangBodySchema,
+                    detail: {
+                        tags: ["Barang"],
+                        summary: "Update Data Barang"
+                    },
+                    response: {
+                        200: BaseResponseSchema(BarangResponseSchema)
+                    }
+                })
+                .delete("/:uuid", barangHandler.deleteBarangHandler, {
+                    params: t.Object({
+                        uuid: t.String({ format: 'uuid' })
+                    }),
+                    detail: {
+                        tags: ["Barang"],
+                        summary: "Delete Data Barang"
+                    }
+                })
+        );
 };
 ```
 
@@ -2132,11 +2155,11 @@ export const apiRoutes = (app: Elysia) =>
 ```typescript
 import { Elysia } from "elysia";
 import { apiRoutes } from "./routes";
-import { checkDbConnection, db, dbPlugin } from "./common/config/database/database.config";
-import { errorMiddleware } from "./common/middleware/error.middleware";
+import { checkDbConnection, db } from "./common/config/database/database.config";
+import { errorMiddleware } from "./common/middlewares/error.middleware";
 import swagger from "@elysiajs/swagger";
 import { appLogger } from "./common/config/logging/logging.config";
-import { logMiddleware } from "./common/middleware/logging.middleware";
+import { logMiddleware } from "./common/middlewares/logging.middleware";
 import { jwtPlugin } from "./common/config/auth/jwt.config";
 
 const app = new Elysia()
@@ -2161,7 +2184,6 @@ const app = new Elysia()
     }))
     .use(jwtPlugin)
     .use(logMiddleware)
-    .use(dbPlugin)
     .use(errorMiddleware)
     .use(apiRoutes)
 
@@ -2217,10 +2239,6 @@ INSERT INTO user_role_tab (uuid, user_uuid,role_uuid) VALUES
 10\. Menambahkan Redis untuk Blacklist Token
 ---------------------------------------
 
-Dalam penggunaan JWT, ada sebuah celah yaitu ketika user telah logout, ketika melakukan request lagi masih akan tetap valid karean JWT masih berlaku karena JWT menggunakan expires_at, disini kita perlu menambahkan tempat penyimpanan sementara untuk menyimpan token yang telah logout.
-
-Pertama pastikan kita telah menginstall redis, jika telah terinstall maka perlu kita menambahkan beberapa file berikut
-
 ```plaintext
 src/
 ├── apps/
@@ -2259,13 +2277,13 @@ src/
 │   |       └── redis.config.ts (+)
 │   |── errors/
 │   |   └── app.error.ts
-│   |── middleware/
+│   |── middlewares/
 │   |   |── jwt.middleware.ts
 │   |   |── error.middleware.ts
 │   |   └── logging.middleware.ts
 │   |── schemas/
 │   |   └── response.schema.ts
-│   |── types/
+│   |── interface/
 │   |   └── context.ts
 │   └── utils/
 │       |── app.util.ts
@@ -2278,9 +2296,15 @@ drizzle.config.ts
 package.json
 ```
 
+JWT bersifat stateless, artinya server tidak menyimpan data sesi. 
+
+Masalahnya: jika user logout, token mereka tetap bisa digunakan hingga masa berlakunya (exp) habis. 
+
+Dengan Redis, kita menyimpan "sidik jari" token yang sudah logout sebagai daftar hitam *(Blacklist)* di memori yang sangat cepat.
+
 #### 📁 File: /src/common/storage/redis.config.ts
 
-Disini kita akan membuat konfigurasi redisnya
+Kita menggunakan driver bawaan Bun (Bun.Redis) yang sangat cepat dan efisien.
 
 ```typescript
 import { RedisClient } from "bun";
@@ -2308,20 +2332,21 @@ export const redisPlugin = (app: Elysia) => app.decorate("cache", cache);
 ```
 #### 📁 File: /src/apps/auth/user/user.handler.ts
 
-Disini kita akan mencatat token ke redis ketika logout
+Saat user logout, kita ambil *Access Token* client dan simpan ke Redis dengan prefix bl:. 
+
+Kita beri waktu kedaluwarsa (TTL) selama 15 menit (sesuai umur Access Token) agar Redis tidak penuh dengan sampah.
 
 ```typescript
+import { cache } from "../../../common/config/storage/redis.config"
 import { AppUtil } from "../../../common/utils/app.util"
 import { ApiResponseUtil } from "../../../common/utils/response.util"
 import { userService } from "./user.service"
 
-type Service = ReturnType<typeof userService>
-
-export const userHandler = (service: Service) => ({
+export const userHandler = {
     loginHandler: async ({ body, accessTokenConfig, refreshTokenConfig, set, meta }: any) => {
         meta.log.info("HANDLER: userHandler.loginHandler hit")
 
-        const token = await service.loginService(body, accessTokenConfig, refreshTokenConfig, meta)
+        const token = await userService.loginService(body, accessTokenConfig, refreshTokenConfig, meta)
 
         set.cookie = {
             refreshToken: {
@@ -2343,7 +2368,7 @@ export const userHandler = (service: Service) => ({
 
         const refreshTokenGet = refreshToken.value
 
-        const token = await service.refreshUserService(refreshTokenGet, accessTokenConfig, refreshTokenConfig, meta)
+        const token = await userService.refreshUserService(refreshTokenGet, accessTokenConfig, refreshTokenConfig, meta)
 
         return ApiResponseUtil.success({
             data: token
@@ -2352,7 +2377,7 @@ export const userHandler = (service: Service) => ({
     registerHandler: async ({ body, set, meta }: any) => {
         meta.log.info("HANDLER: userHandler.registerHandler hit")
 
-        await service.registerService(body, meta)
+        await userService.registerService(body, meta)
 
         set.status = 201
         return ApiResponseUtil.success({
@@ -2362,38 +2387,39 @@ export const userHandler = (service: Service) => ({
     getUserInfoHandler: async ({ meta }: any) => {
         meta.log.info("HANDLER: userHandler.getUserInfoHandler hit")
 
-        const data = await service.getUserInfoService(meta)
+        const data = await userService.getUserInfoService(meta)
 
         return ApiResponseUtil.success({
             data
         })
     },
-    logoutHandler: async ({ cookie: { refreshToken }, set, request: { headers }, cache, meta }: any) => {
+    logoutHandler: async ({ cookie: { refreshToken }, request: { headers }, set, meta }: any) => {
         meta.log.info("HANDLER: userHandler.logoutHandler hit")
-        await service.logoutService(meta)
+        await userService.logoutService(meta)
 
         await refreshToken.remove()
 
         const token = headers.get("authorization").slice(7)
 
-        await cache.set(`bl:${token}`, 'true', 'EX', 900);
+        await cache.set(`bl:${token}`, 'true', 'EX', 900)
 
         set.status = 204
     }
-})
+}
 ```
 
-#### 📁 File: /src/common/middleware/jwt.middleware.ts
+#### 📁 File: /src/common/middlewares/jwt.middleware.ts
 
-Kita akan perbaharui saat sebelum token di verify, kita perlu mengecek apakah token sudah di blacklist atau belum
+Sekarang, "Satpam" kita (Middleware) akan bertanya dulu ke Redis sebelum mengizinkan user masuk.
 
 ```typescript
 import Elysia from "elysia";
 import { UnauthorizedError } from "../errors/app.error";
+import { cache } from "../config/storage/redis.config";
 
 export const jwtMiddleware = (app: Elysia) =>
     app
-        .derive(async ({ accessTokenConfig, request, meta, cache }: any) => {
+        .derive(async ({ accessTokenConfig, request, meta }: any) => {
             const auth = request.headers.get("authorization")
 
             if (!auth?.startsWith("Bearer ")) throw new UnauthorizedError
@@ -2402,7 +2428,7 @@ export const jwtMiddleware = (app: Elysia) =>
 
             const isBlacklisted = await cache.exists(`bl:${token}`)
             if (isBlacklisted) throw new UnauthorizedError
-            
+
             const payload = await accessTokenConfig.verify(token)
 
             if (!payload) throw new UnauthorizedError
@@ -2423,13 +2449,13 @@ Disini kita daftarkan redis ke index.ts (Main file)
 ```typescript
 import { Elysia } from "elysia";
 import { apiRoutes } from "./routes";
-import { checkDbConnection, db, dbPlugin } from "./common/config/database/database.config";
-import { errorMiddleware } from "./common/middleware/error.middleware";
+import { checkDbConnection, db } from "./common/config/database/database.config";
+import { errorMiddleware } from "./common/middlewares/error.middleware";
 import swagger from "@elysiajs/swagger";
 import { appLogger } from "./common/config/logging/logging.config";
-import { logMiddleware } from "./common/middleware/logging.middleware";
+import { logMiddleware } from "./common/middlewares/logging.middleware";
 import { jwtPlugin } from "./common/config/auth/jwt.config";
-import { cache, checkRedisConnection, redisPlugin } from "./common/config/storage/redis.config";
+import { cache, checkRedisConnection } from "./common/config/storage/redis.config";
 
 const app = new Elysia()
     .use(swagger({
@@ -2451,10 +2477,8 @@ const app = new Elysia()
             }
         },
     }))
-    .use(logMiddleware)
-    .use(redisPlugin)
     .use(jwtPlugin)
-    .use(dbPlugin)
+    .use(logMiddleware)
     .use(errorMiddleware)
     .use(apiRoutes)
 
@@ -2494,10 +2518,27 @@ process.on('SIGTERM', shutdown);
 11\. CRUD dengan fitur SOFT DELETE
 ---------------------------------------
 
-Dalam beberapa kasus, penghapusan data secara permanent tidak boleh dilakukan karena beberapa alasan.
+Dalam sistem profesional, kita jarang menggunakan perintah DELETE permanen. Sebagai gantinya, kita menggunakan kolom enabled. Keuntungannya: data masih bisa dipulihkan, dan kita bisa melakukan audit jika ada penghapusan yang tidak sah.
 
+#### 📁 File: `/src/common/interface/context.ts`
+
+Kita perlu memastikan userUuid dari JWT tersedia di seluruh lapisan aplikasi agar kita tahu siapa yang sedang melakukan aksi.
+
+```typescript
+export interface RequestMeta {
+    log: any;
+    userAgent: string;
+    userUuid: string;
+    ipAddress: string;
+    requestId: string;
+    logPath: string;
+    logMethod: string;
+    startTime: number;
+}
+```
 #### 📁 File: /src/apps/barang/barang.model.ts
-Disini kita akan membuat fitur CRUD kita mengimplementasikan beberapa attribut yaitu (created_at, updated_at, created_by, updated_by, enabled)
+
+Disini kita akan membuat fitur CRUD kita mengimplementasikan beberapa attribut kontrol yaitu (created_at, updated_at, created_by, updated_by, enabled)
 
 ```typescript
 import { sql } from "drizzle-orm";
@@ -2523,13 +2564,15 @@ export const barangTable = mysqlTable("barang_tab", {
 
 #### 📁 File: /src/apps/barang/barang.repository.ts
 
+Di level repository, setiap query SELECT sekarang harus menyertakan kondisi enabled = true, dan DELETE diubah menjadi UPDATE.
+
 ```typescript
 import { barangTable } from "./barang.model";
-import type { DB } from "../../common/config/database/database.config";
+import { db } from "../../common/config/database/database.config";
 import { and, eq, InferInsertModel } from "drizzle-orm";
-import { RequestMeta } from "../../common/types/context";
+import { RequestMeta } from "../../common/interface/context";
 
-export const barangRepository = (db: DB) => ({
+export const barangRepository = {
     getAllBarangRepository: async () => {
         return await db
             .select()
@@ -2589,27 +2632,27 @@ export const barangRepository = (db: DB) => ({
             )
         return deleted
     },
-});
+}
 ```
 
 #### 📁 File: /src/apps/barang/barang.service.ts
 
+Kita akan mengirimkan informasi meta ke repository
+
 ```typescript
 import { BadRequestError, NotFoundError } from "../../common/errors/app.error";
-import { RequestMeta } from "../../common/types/context";
-import type { barangRepository } from "./barang.repository";
+import { RequestMeta } from "../../common/interface/context";
+import { barangRepository } from "./barang.repository";
 
-type Repo = ReturnType<typeof barangRepository>;
-
-export const barangService = (repo: Repo) => ({
+export const barangService = {
     getAllBarangService: async (meta: RequestMeta) => {
         meta.log.info("SERVICE: barangService.getAllBarangService called")
-        const data = await repo.getAllBarangRepository()
+        const data = await barangRepository.getAllBarangRepository()
         return data
     },
     getBarangByUuidService: async (uuid: string, meta: RequestMeta) => {
         meta.log.info({ uuid }, "SERVICE: barangService.getBarangByUuidService called")
-        const data = await repo.getBarangByUuidRepository(uuid)
+        const data = await barangRepository.getBarangByUuidRepository(uuid)
 
         if (!data) {
             throw new NotFoundError
@@ -2622,33 +2665,33 @@ export const barangService = (repo: Repo) => ({
         const uuid = crypto.randomUUID()
         data.uuid = uuid
 
-        const created = await repo.createBarangRepository(data, meta)
+        const created = await barangRepository.createBarangRepository(data, meta)
 
         if (!created || created[0].affectedRows == 0) {
             throw new BadRequestError
         }
 
-        return await repo.getBarangByUuidRepository(uuid)
+        return await barangRepository.getBarangByUuidRepository(uuid)
     },
     updateBarangService: async (uuid: string, data: any, meta: RequestMeta) => {
         meta.log.info({ uuid, data }, "SERVICE: barangService.updateBarangService called")
-        const updated = await repo.updateBarangRepository(uuid, data, meta)
+        const updated = await barangRepository.updateBarangRepository(uuid, data, meta)
 
         if (!updated || updated[0].affectedRows == 0) {
             throw new NotFoundError
         }
 
-        return await repo.getBarangByUuidRepository(uuid)
+        return await barangRepository.getBarangByUuidRepository(uuid)
     },
     deleteBarangService: async (uuid: string, meta: RequestMeta) => {
         meta.log.info({ uuid }, "SERVICE: barangService.deleteBarangService called")
-        const deleted = await repo.deleteBarangRepository(uuid, meta)
+        const deleted = await barangRepository.deleteBarangRepository(uuid, meta)
 
         if (!deleted || deleted[0].affectedRows == 0) {
             throw new NotFoundError
         }
     }
-});
+}
 ```
 
 Jalankan perintah berikut untuk update table barang_tab
@@ -2660,11 +2703,6 @@ bun db:migrate
 
 12\. Menambahkan Audit Log
 ---------------------------------------
-
-Disini kita akan menambahkan fitur audit log, dimana setiap penambahan/perubahan data akan dicatat ke dalam audit_log_tab. fitur ini berfungsi untuk mencatat riwayat sebuah data.
-
-Mulai dengan kita menambahkan beberapa file berikut
-
 
 ```plaintext
 src/
@@ -2706,13 +2744,13 @@ src/
 │   |       └── redis.config.ts
 │   |── errors/
 │   |   └── app.error.ts
-│   |── middleware/
+│   |── middlewares/
 │   |   |── jwt.middleware.ts
 │   |   |── error.middleware.ts
 │   |   └── logging.middleware.ts
 │   |── schemas/
 │   |   └── response.schema.ts
-│   |── types/
+│   |── interface/
 │   |   └── context.ts
 │   └── utils/
 │       |── app.util.ts
@@ -2725,9 +2763,18 @@ drizzle.config.ts
 package.json
 ```
 
+Audit Log bukan sekadar catatan, melainkan bukti otentik perubahan data. Kita menggunakan Database Transactions (db.transaction) untuk memastikan bahwa data utama dan catatan log-nya disimpan secara "All or Nothing"—jika gagal mencatat log, maka perubahan data utama juga akan dibatalkan (rollback).
+
+Mengapa Menggunakan Transaction?
+1. **Atomicity (A dari ACID)**: Tanpa transaksi, jika server mati tepat setelah data barang di-update tapi sebelum audit log tercatat, kita akan kehilangan riwayat perubahan tersebut selamanya. Transaksi menjamin kedua operasi tersebut berhasil secara utuh.
+
+2. **Snapshot Consistency**: Saat melakukan UPDATE, kita mengambil oldData di dalam blok transaksi yang sama. Ini memastikan bahwa data yang kita catat sebagai "Data Lama" benar-benar data sesaat sebelum perubahan dilakukan, menghindari race condition jika ada user lain yang juga mengubah data tersebut.
+
+3. **Traceability**: Dengan kolom ipAddress dan userAgent, kita bisa melacak jika ada aksi mencurigakan (misal: perubahan harga barang dari IP yang tidak dikenal).
+
 #### 📁 File: /src/apps/audit/audit.model.ts
 
-Pada table ini kita akan mencatat mulai dari siapa yang menambahkan data, dari ip berapa saja, hingga user_agentnya
+Tabel ini dirancang fleksibel menggunakan tipe data JSON untuk menyimpan oldData dan newData, sehingga bisa digunakan oleh entitas apa pun (Barang, User, dll).
 
 ```typescript
 import { sql } from "drizzle-orm";
@@ -2750,16 +2797,16 @@ export const auditLogTable = mysqlTable("audit_log_tab", {
 
 #### 📁 File: /src/apps/barang/barang.repository.ts
 
-Kita akan lakukan perubahan pada create, update, dan delete. Disini kita gunakan database transaction, agar data di lock untuk memastikan data pada table telah ditambah/diubah kemudian di catat ke audit agar data konsisten
+Kita membungkus operasi database ke dalam sebuah transaksi. Hal ini krusial untuk menjaga Integritas Data.
 
 ```typescript
 import { barangTable } from "./barang.model";
-import type { DB } from "../../common/config/database/database.config";
+import { db } from "../../common/config/database/database.config";
 import { and, eq, InferInsertModel } from "drizzle-orm";
-import { RequestMeta } from "../../common/types/context";
+import { RequestMeta } from "../../common/interface/context";
 import { auditLogTable } from "../audit/audit.model";
 
-export const barangRepository = (db: DB) => ({
+export const barangRepository = {
     getAllBarangRepository: async () => {
         return await db
             .select()
@@ -2886,7 +2933,6 @@ export const barangRepository = (db: DB) => ({
                     ipAddress: meta.ipAddress,
                     newData: {
                         uuid,
-                        updatedBy: meta.userUuid,
                         enabled: false
                     },
                     oldData: oldData,
@@ -2899,7 +2945,7 @@ export const barangRepository = (db: DB) => ({
 
         return deletedResult
     },
-});
+}
 ```
 
 Jalankan perintah berikut untuk membuat table audit_log_tab
@@ -2911,15 +2957,88 @@ bun db:migrate
 
 13\. Menambahkan Akses Berbasis Role
 ---------------------------------------
-Disini kita akan menambahkan akses pada fitur create, update, delete pada user dengan role tertentu. kasus yang akan kita terapkan adalah dengan akses berupa tambah, edit, dan hapus hanya bisa dilakukan oleh user dengan role "super_admin"
 
-#### 📁 File: /src/common/middleware/jwt.middleware.ts
+Setelah kita memiliki identitas user (Authentication), sekarang kita menentukan apa yang boleh mereka lakukan (Authorization). Kita akan membedakan antara user biasa (hanya bisa melihat data) dan super_admin (bisa memodifikasi data).
 
-Disini kita akan menambahkan fungsi roles pada macro
+#### 📁 File: `/src/common/interface/context.ts`
+
+Kita perlu memastikan userRoles dari JWT tersedia di seluruh lapisan aplikasi agar kita tahu siapa dan roles yang sedang melakukan aksi.
+
+```typescript
+export interface RequestMeta {
+    log: any;
+    userAgent: string;
+    userUuid: string;
+    userRoles: string[];
+    ipAddress: string;
+    requestId: string;
+    logPath: string;
+    logMethod: string;
+    startTime: number;
+}
+```
+
+#### 📁 File: /src/common/errors/app.error.ts
+
+Kita menambahkan ForbiddenError. Perbedaannya dengan Unauthorized:
+
+1. **Unauthorized (401)**: Kami tidak tahu siapa kita (belum login).
+
+2. **Forbidden (403)**: Kami tahu siapa kita, tapi kita tidak punya izin untuk melakukan ini.
+
+```typescript
+export class AppError extends Error {
+    constructor(
+        public statusCode: number,
+        public message: string,
+        public code: string
+    ) {
+        super(message);
+        this.name = 'AppError';
+    }
+}
+
+export class NotFoundError extends AppError {
+    constructor(message = "Not found") {
+        super(404, message, "NOT_FOUND");
+    }
+}
+
+export class BadRequestError extends AppError {
+    constructor(message = "Invalid request data") {
+        super(400, message, "BAD_REQUEST");
+    }
+}
+
+export class UnauthorizedError extends AppError {
+    constructor(message = "Unauthorized") {
+        super(401, message, "UNAUTHORIZED");
+    }
+}
+
+export class ForbiddenError extends AppError {
+    constructor(message = "Forbidden: Access Denied") {
+        super(403, message, "FORBIDDEN");
+    }
+}
+```
+
+#### 📁 File: /src/common/middlewares/jwt.middleware.ts
+
+Elysia memiliki fitur unik bernama Macro. Ini memungkinkan kita membuat "properti kustom" pada rute kita. Di sini, kita membuat properti roles.
+
+Mengapa Macro Lebih Baik?
+
+1. **Readability**: Anda bisa melihat hak akses sebuah rute langsung pada konfigurasinya, tanpa harus masuk ke dalam fungsi handler.
+
+2. **Centralized Logic**: Logika pengecekan role hanya ditulis satu kali di middleware. Jika suatu saat Anda ingin mengubah cara pengecekan (misalnya: menambahkan fitur "Super User" yang bisa akses segalanya), Anda cukup mengubah satu tempat saja.
+
+3. **Fail-Fast**: Dengan menggunakan beforeHandle di dalam macro, Elysia akan menghentikan request sebelum logika bisnis di Service atau query ke Database dijalankan. Ini menghemat resource server.
 
 ```typescript
 import Elysia from "elysia";
 import { ForbiddenError, UnauthorizedError } from "../errors/app.error";
+import { cache } from "../config/storage/redis.config";
 
 export const jwtMiddleware = (app: Elysia) =>
     app
@@ -2935,7 +3054,7 @@ export const jwtMiddleware = (app: Elysia) =>
                 }
             }
         })
-        .derive(async ({ accessTokenConfig, request, meta, cache }: any) => {
+        .derive(async ({ accessTokenConfig, request, meta }: any) => {
             const auth = request.headers.get("authorization")
 
             if (!auth?.startsWith("Bearer ")) throw new UnauthorizedError
@@ -2959,32 +3078,26 @@ export const jwtMiddleware = (app: Elysia) =>
         })
 ```
 
-#### 📁 File: /src/apps/barang/barang.routes.ts
 
-Disini kita akan menambahkan fungsi roles pada macro tadi pada enpoint post, put, dan delete
+#### 📁 File: /src/apps/barang/barang.route.ts
+
+Sekarang, kita bisa mengamankan rute `(Declarative Access Control)` hanya dengan menambahkan satu baris kode roles: ["super_admin"].
+
+User biasa tetap bisa memanggil GET, tapi akan ditolak saat mencoba POST, PUT, atau DELETE.
 
 ```typescript
-import { barangRepository } from "./barang.repository";
-import { barangService } from "./barang.service";
-import { barangHandler } from "./barang.handler";
-import { BaseApp } from "../../common/types/elysia";
 import { BarangBodySchema, BarangResponseSchema } from "./barang.schema";
 import { BaseResponseSchema } from "../../common/schemas/response.schema";
-import { t } from "elysia";
-import { jwtMiddleware } from "../../common/middleware/jwt.middleware";
+import Elysia, { t } from "elysia";
+import { barangHandler } from "./barang.handler";
+import { jwtMiddleware } from "../../common/middlewares/jwt.middleware";
 
-export const barangRoute = (app: BaseApp) => {
-    const db = app.decorator.db;
-
-    const repo = barangRepository(db);
-    const service = barangService(repo);
-    const handler = barangHandler(service);
-
+export const barangRoute = (app: Elysia) => {
     return app
         .group("/barang", (group) =>
             group
                 .use(jwtMiddleware)
-                .get("/", handler.getAllBarangHandler, {
+                .get("/", barangHandler.getAllBarangHandler, {
                     detail: {
                         tags: ["Barang"],
                         summary: "Get All Data Barang"
@@ -2993,7 +3106,10 @@ export const barangRoute = (app: BaseApp) => {
                         200: BaseResponseSchema(t.Array(BarangResponseSchema))
                     }
                 })
-                .get("/:uuid", handler.getBarangByUuidHandler, {
+                .get("/:uuid", barangHandler.getBarangByUuidHandler, {
+                    params: t.Object({
+                        uuid: t.String({ format: 'uuid' })
+                    }),
                     detail: {
                         tags: ["Barang"],
                         summary: "Get Data Barang"
@@ -3002,7 +3118,7 @@ export const barangRoute = (app: BaseApp) => {
                         200: BaseResponseSchema(BarangResponseSchema)
                     }
                 })
-                .post("/", handler.createBarangHandler, {
+                .post("/", barangHandler.createBarangHandler, {
                     roles: ["super_admin"],
                     body: BarangBodySchema,
                     detail: {
@@ -3013,8 +3129,11 @@ export const barangRoute = (app: BaseApp) => {
                         201: BaseResponseSchema(BarangResponseSchema)
                     }
                 })
-                .put("/:uuid", handler.updateBarangHandler, {
+                .put("/:uuid", barangHandler.updateBarangHandler, {
                     roles: ["super_admin"],
+                    params: t.Object({
+                        uuid: t.String({ format: 'uuid' })
+                    }),
                     body: BarangBodySchema,
                     detail: {
                         tags: ["Barang"],
@@ -3024,8 +3143,11 @@ export const barangRoute = (app: BaseApp) => {
                         200: BaseResponseSchema(BarangResponseSchema)
                     }
                 })
-                .delete("/:uuid", handler.deleteBarangHandler, {
+                .delete("/:uuid", barangHandler.deleteBarangHandler, {
                     roles: ["super_admin"],
+                    params: t.Object({
+                        uuid: t.String({ format: 'uuid' })
+                    }),
                     detail: {
                         tags: ["Barang"],
                         summary: "Delete Data Barang"
@@ -3036,10 +3158,80 @@ export const barangRoute = (app: BaseApp) => {
 ```
 
 
+#### 📁 File: /src/apps/auth/user/user.route.ts
+
+Fitur registrasi user baru sekarang diproteksi. Hanya *super_admin* yang bisa mendaftarkan user baru ke dalam sistem.
+
+```typescript
+import Elysia, { t } from "elysia";
+import { BaseResponseSchema } from "../../../common/schemas/response.schema";
+import { UserInfoResponseSchema, UserLoginBodySchema, UserLoginResponseSchema, UserRegisterBodySchema } from "./user.schema";
+import { jwtMiddleware } from "../../../common/middlewares/jwt.middleware";
+import { userHandler } from "./user.handler";
+
+export const userRoute = (app: Elysia) => {
+    return app
+        .group("/user", group =>
+            group
+                .group("", noAuthGroup =>
+                    noAuthGroup
+                        .post("/login", userHandler.loginHandler, {
+                            body: UserLoginBodySchema,
+                            detail: {
+                                tags: ["User"],
+                                summary: "User Login"
+                            },
+                            response: {
+                                200: BaseResponseSchema(UserLoginResponseSchema)
+                            }
+                        })
+                        .get("/refresh", userHandler.refreshUserHandler, {
+                            detail: {
+                                tags: ["User"],
+                                summary: "User Refresh"
+                            },
+                            response: {
+                                200: BaseResponseSchema(UserLoginResponseSchema)
+                            }
+                        })
+                )
+                .group("", group => 
+                    group
+                        .use(jwtMiddleware)
+                        .post("/register", userHandler.registerHandler, {
+                            roles: ["super_admin"],
+                            body: UserRegisterBodySchema,
+                            detail: {
+                                tags: ["User"],
+                                summary: "User Register"
+                            },
+                            response: {
+                                201: BaseResponseSchema(t.Any())
+                            }
+                        })
+                        .get("/user_info", userHandler.getUserInfoHandler, {
+                            detail: {
+                                tags: ["User"],
+                                summary: "User Information"
+                            },
+                            response: {
+                                200: BaseResponseSchema(UserInfoResponseSchema)
+                            }
+                        })
+                        .delete("/logout", userHandler.logoutHandler, {
+                            detail: {
+                                tags: ["User"],
+                                summary: "User Logout"
+                            }
+                        })
+                )
+        )
+}
+```
+
+
 14\. Menambahkan Rate Limiter
 ---------------------------------------
-Disini kita akan menambahkan akses pada fitur barang dengan batas requestnya 10 kali dalam 1 menit, kita perlu menambahkan beberapa file
-
 
 ```plaintext
 src/
@@ -3081,14 +3273,14 @@ src/
 │   |       └── redis.config.ts
 │   |── errors/
 │   |   └── app.error.ts
-│   |── middleware/
+│   |── middlewares/
 │   |   |── jwt.middleware.ts
 │   |   |── error.middleware.ts
 │   |   |── logging.middleware.ts
 │   |   └── rate-limit.middleware.ts (+)
 │   |── schemas/
 │   |   └── response.schema.ts
-│   |── types/
+│   |── interface/
 │   |   └── context.ts
 │   └── utils/
 │       |── app.util.ts
@@ -3101,9 +3293,26 @@ drizzle.config.ts
 package.json
 ```
 
+
+Rate Limiter bekerja dengan menghitung berapa kali sebuah identitas (User ID atau IP Address) memanggil API dalam jendela waktu tertentu. Kita kembali menggunakan Redis karena kecepatannya dalam melakukan operasi increment dan expiration.
+
+#### 1. Multi-Layer Protection:
+
+* **Global Limit**: (80 req/menit) Melindungi server secara keseluruhan dari trafik abnormal.
+* **Feature Limit**: (60 req/menit) Melindungi database dari query berat pada modul Barang.
+* **Security Limit**: (3 req/15 menit) Sangat Penting! Melindungi endpoint /login dari serangan Brute Force. Penyerang hanya punya 3 kesempatan sebelum dikunci selama 15 menit.
+
+#### 2. Distributed State
+Karena data disimpan di Redis, jika Anda menjalankan 5 instance API (Load Balancing), limit tetap akan terhitung secara akurat bagi user tersebut di semua instance.
+
+#### 3. RFC Standard Headers
+Penggunaan header seperti RateLimit-Limit dan Retry-After sangat membantu frontend untuk menampilkan pesan tunggu yang akurat kepada user.
+
+
+
 #### 📁 File: /src/common/errors/app.error.ts
 
-Disini kita akan menambahkan error TooManyRequestError untuk response ke client jika request telah mencapai batas
+Kita menambahkan error khusus agar klien tahu bahwa mereka harus berhenti sejenak sebelum mencoba lagi.
 
 ```typescript
 export class AppError extends Error {
@@ -3148,9 +3357,9 @@ export class TooManyRequestError extends AppError {
 }
 ```
 
-#### 📁 File: /src/common/middleware/rate-limit.middleware.ts
+#### 📁 File: /src/common/middlewares/rate-limit.middleware.ts
 
-Kita akan melakukan konfigurasi rateLimiter disini
+Middleware ini bersifat dinamis. Anda bisa menentukan nama grup, jumlah limit, dan durasi waktu.
 
 ```typescript
 import Elysia from "elysia";
@@ -3192,29 +3401,20 @@ export const rateLimiter = (groupName: string, limit: number, duration: number) 
 Kita akan membuat rateLimiter khusus route barang hanya menerima request maximal 60 kali request dalam 60 detik (1 menit)
 
 ```typescript
-import { barangRepository } from "./barang.repository";
-import { barangService } from "./barang.service";
-import { barangHandler } from "./barang.handler";
-import { BaseApp } from "../../common/types/elysia";
 import { BarangBodySchema, BarangResponseSchema } from "./barang.schema";
 import { BaseResponseSchema } from "../../common/schemas/response.schema";
-import { t } from "elysia";
-import { jwtMiddleware } from "../../common/middleware/jwt.middleware";
-import { rateLimiter } from "../../common/middleware/rate-limit.middleware";
+import Elysia, { t } from "elysia";
+import { barangHandler } from "./barang.handler";
+import { jwtMiddleware } from "../../common/middlewares/jwt.middleware";
+import { rateLimiter } from "../../common/middlewares/rate-limit.middleware";
 
-export const barangRoute = (app: BaseApp) => {
-    const db = app.decorator.db;
-
-    const repo = barangRepository(db);
-    const service = barangService(repo);
-    const handler = barangHandler(service);
-
+export const barangRoute = (app: Elysia) => {
     return app
         .group("/barang", (group) =>
             group
                 .use(jwtMiddleware)
                 .use(rateLimiter("barang", 60, 60))
-                .get("/", handler.getAllBarangHandler, {
+                .get("/", barangHandler.getAllBarangHandler, {
                     detail: {
                         tags: ["Barang"],
                         summary: "Get All Data Barang"
@@ -3223,7 +3423,10 @@ export const barangRoute = (app: BaseApp) => {
                         200: BaseResponseSchema(t.Array(BarangResponseSchema))
                     }
                 })
-                .get("/:uuid", handler.getBarangByUuidHandler, {
+                .get("/:uuid", barangHandler.getBarangByUuidHandler, {
+                    params: t.Object({
+                        uuid: t.String({ format: 'uuid' })
+                    }),
                     detail: {
                         tags: ["Barang"],
                         summary: "Get Data Barang"
@@ -3232,7 +3435,7 @@ export const barangRoute = (app: BaseApp) => {
                         200: BaseResponseSchema(BarangResponseSchema)
                     }
                 })
-                .post("/", handler.createBarangHandler, {
+                .post("/", barangHandler.createBarangHandler, {
                     roles: ["super_admin"],
                     body: BarangBodySchema,
                     detail: {
@@ -3243,8 +3446,11 @@ export const barangRoute = (app: BaseApp) => {
                         201: BaseResponseSchema(BarangResponseSchema)
                     }
                 })
-                .put("/:uuid", handler.updateBarangHandler, {
+                .put("/:uuid", barangHandler.updateBarangHandler, {
                     roles: ["super_admin"],
+                    params: t.Object({
+                        uuid: t.String({ format: 'uuid' })
+                    }),
                     body: BarangBodySchema,
                     detail: {
                         tags: ["Barang"],
@@ -3254,8 +3460,11 @@ export const barangRoute = (app: BaseApp) => {
                         200: BaseResponseSchema(BarangResponseSchema)
                     }
                 })
-                .delete("/:uuid", handler.deleteBarangHandler, {
+                .delete("/:uuid", barangHandler.deleteBarangHandler, {
                     roles: ["super_admin"],
+                    params: t.Object({
+                        uuid: t.String({ format: 'uuid' })
+                    }),
                     detail: {
                         tags: ["Barang"],
                         summary: "Delete Data Barang"
@@ -3270,35 +3479,21 @@ export const barangRoute = (app: BaseApp) => {
 Kita akan membuat rateLimiter login dan refresh hanya menerima request maximal 3 kali request dalam 900 detik (15 menit)
 
 ```typescript
-import { t } from "elysia";
+import Elysia, { t } from "elysia";
 import { BaseResponseSchema } from "../../../common/schemas/response.schema";
-import { BaseApp } from "../../../common/types/elysia";
-import { tokenRepository } from "../token/token.repository";
-import { userRoleRepository } from "../user-role/user-role.repository";
-import { userHandler } from "./user.handler";
-import { userRepository } from "./user.repository";
 import { UserInfoResponseSchema, UserLoginBodySchema, UserLoginResponseSchema, UserRegisterBodySchema } from "./user.schema";
-import { userService } from "./user.service";
-import { jwtMiddleware } from "../../../common/middleware/jwt.middleware";
-import { rateLimiter } from "../../../common/middleware/rate-limit.middleware";
+import { jwtMiddleware } from "../../../common/middlewares/jwt.middleware";
+import { userHandler } from "./user.handler";
+import { rateLimiter } from "../../../common/middlewares/rate-limit.middleware";
 
-export const userRoute = (app: BaseApp) => {
-    const db = app.decorator.db
-
-    const repo = userRepository(db)
-    const userRoleRepo = userRoleRepository(db)
-    const tokenRepo = tokenRepository(db)
-
-    const service = userService(repo, userRoleRepo, tokenRepo)
-    const handler = userHandler(service)
-
+export const userRoute = (app: Elysia) => {
     return app
         .group("/user", group =>
             group
                 .group("", noAuthGroup =>
                     noAuthGroup
                         .use(rateLimiter("/auth", 3, 900))
-                        .post("/login", handler.loginHandler, {
+                        .post("/login", userHandler.loginHandler, {
                             body: UserLoginBodySchema,
                             detail: {
                                 tags: ["User"],
@@ -3308,7 +3503,7 @@ export const userRoute = (app: BaseApp) => {
                                 200: BaseResponseSchema(UserLoginResponseSchema)
                             }
                         })
-                        .get("/refresh", handler.refreshUserHandler, {
+                        .get("/refresh", userHandler.refreshUserHandler, {
                             detail: {
                                 tags: ["User"],
                                 summary: "User Refresh"
@@ -3321,7 +3516,8 @@ export const userRoute = (app: BaseApp) => {
                 .group("", group => 
                     group
                         .use(jwtMiddleware)
-                        .post("/register", handler.registerHandler, {
+                        .post("/register", userHandler.registerHandler, {
+                            roles: ["super_admin"],
                             body: UserRegisterBodySchema,
                             detail: {
                                 tags: ["User"],
@@ -3331,7 +3527,7 @@ export const userRoute = (app: BaseApp) => {
                                 201: BaseResponseSchema(t.Any())
                             }
                         })
-                        .get("/user_info", handler.getUserInfoHandler, {
+                        .get("/user_info", userHandler.getUserInfoHandler, {
                             detail: {
                                 tags: ["User"],
                                 summary: "User Information"
@@ -3340,7 +3536,7 @@ export const userRoute = (app: BaseApp) => {
                                 200: BaseResponseSchema(UserInfoResponseSchema)
                             }
                         })
-                        .delete("/logout", handler.logoutHandler, {
+                        .delete("/logout", userHandler.logoutHandler, {
                             detail: {
                                 tags: ["User"],
                                 summary: "User Logout"
@@ -3359,14 +3555,14 @@ Kita akan membuat rateLimiter global hanya menerima request maximal 80 kali requ
 ```typescript
 import { Elysia } from "elysia";
 import { apiRoutes } from "./routes";
-import { checkDbConnection, db, dbPlugin } from "./common/config/database/database.config";
-import { errorMiddleware } from "./common/middleware/error.middleware";
+import { checkDbConnection, db } from "./common/config/database/database.config";
+import { errorMiddleware } from "./common/middlewares/error.middleware";
 import swagger from "@elysiajs/swagger";
 import { appLogger } from "./common/config/logging/logging.config";
-import { logMiddleware } from "./common/middleware/logging.middleware";
+import { logMiddleware } from "./common/middlewares/logging.middleware";
 import { jwtPlugin } from "./common/config/auth/jwt.config";
-import { cache, checkRedisConnection, redisPlugin } from "./common/config/storage/redis.config";
-import { rateLimiter } from "./common/middleware/rate-limit.middleware";
+import { cache, checkRedisConnection } from "./common/config/storage/redis.config";
+import { rateLimiter } from "./common/middlewares/rate-limit.middleware";
 
 const app = new Elysia()
     .use(swagger({
@@ -3388,12 +3584,10 @@ const app = new Elysia()
             }
         },
     }))
-    .use(logMiddleware)
-    .use(redisPlugin)
-    .use(jwtPlugin)
-    .use(dbPlugin)
-    .use(errorMiddleware)
     .use(rateLimiter("app", 80, 60))
+    .use(jwtPlugin)
+    .use(logMiddleware)
+    .use(errorMiddleware)
     .use(apiRoutes)
 
 const shutdown = async () => {
@@ -3430,20 +3624,6 @@ process.on('SIGTERM', shutdown);
 
 15\. Menambahkan CORS, Payload Limit, Helmet, Sanitization (XSS Prevention), dan Not Found Route
 ---------------------------------------
-
-Menambahkan cors pada aplikasi kita penting karena dengan cors kita hanya mengijinkan dari client mana saja yang boleh melakukan request ke aplikasi kita.
-
-Pertama-tama install cors dan helmetnya
-
-```bash
-bun add @elysiajs/cors
-bun add elysia-helmet
-bun add isomorphic-dompurify
-```
-
-ada beberapa file yang perlu ditambahkan
-
-
 ```plaintext
 src/
 ├── apps/
@@ -3484,7 +3664,7 @@ src/
 │   |       └── redis.config.ts
 │   |── errors/
 │   |   └── app.error.ts
-│   |── middleware/
+│   |── middlewares/
 │   |   |── jwt.middleware.ts
 │   |   |── error.middleware.ts
 │   |   |── logging.middleware.ts
@@ -3492,7 +3672,9 @@ src/
 │   |   └── sanitizer.middleware.ts (+)
 │   |── schemas/
 │   |   └── response.schema.ts
-│   |── types/
+│   |── security/
+│   |   └── app.security.ts (+)
+│   |── interface/
 │   |   └── context.ts
 │   └── utils/
 │       |── app.util.ts
@@ -3506,7 +3688,23 @@ drizzle.config.ts
 package.json
 ```
 
+Keamanan web bukan hanya tentang siapa yang login, tapi juga tentang bagaimana server memproses data dan berinteraksi dengan browser.
+
+Pertama-tama install cors dan helmetnya
+
+```bash
+bun add @elysiajs/cors
+bun add elysia-helmet
+bun add isomorphic-dompurify
+```
+
+### A. XSS Prevention (Sanitizer)
+
+*Cross-Site Scripting (XSS)* terjadi ketika user mengirimkan kode JavaScript berbahaya melalui input. `isomorphic-dompurify` akan membersihkan input tersebut sebelum masuk ke database.
+
 #### 📁 File: /src/common/utils/security.util.ts
+
+Fungsi ini secara rekursif akan memeriksa string, array, maupun objek untuk memastikan tidak ada tag HTML atau skrip yang lolos.
 
 ```typescript
 import DOMPurify from 'isomorphic-dompurify';
@@ -3534,13 +3732,15 @@ export const SecurityUtil = {
 };
 ```
 
-#### 📁 File: /src/common/middleware/sanitizer.middleware.ts
+#### 📁 File: /src/common/middlewares/sanitizer.middleware.ts
+
+Middleware ini otomatis bekerja pada setiap request POST dan PUT. Ia bertindak sebagai "filter air" yang memastikan data yang masuk ke Handler sudah bersih.
 
 ```typescript
 import { Elysia } from 'elysia';
 import { SecurityUtil } from '../utils/security.util';
 
-export const sanitizer = (app: Elysia) =>
+export const sanitizerMiddleware = (app: Elysia) =>
     app.onBeforeHandle(({ body, request }) => {
         if (['POST', 'PUT'].includes(request.method) && body) {
             const cleanBody = SecurityUtil.sanitizeData(body);
@@ -3549,47 +3749,80 @@ export const sanitizer = (app: Elysia) =>
     });
 ```
 
-### index.ts (Main file)
+### B. Security Headers & Payload Control
+
+#### 📁 File: /src/common/security/app.security.ts
+
+Di sini kita menggabungkan tiga kekuatan:
+
+1. **CORS**: Membatasi domain mana yang boleh memanggil API (misal: hanya domain frontend Anda).
+
+2. **Helmet**: Menambahkan header keamanan standar industri (seperti X-Content-Type-Options, Content-Security-Policy).
+
+3. **Payload Limit**: Membatasi ukuran body request (dalam kode Anda disetel 1MB). Ini sangat penting untuk mencegah user mengirimkan data raksasa yang bisa membuat server hang.
+
+```typescript
+import cors from "@elysiajs/cors";
+import Elysia from "elysia";
+import { helmet } from "elysia-helmet";
+import { sanitizerMiddleware } from "../middlewares/sanitizer.middleware";
+
+export const securityPlugin = (app: Elysia) =>
+    app
+        .all("*", ({ set }) => {
+            set.status = 404;
+            return {
+                success: false,
+                code: "NOT_FOUND",
+                message: `Not Found`
+            };
+        })
+        .use(cors({
+            origin: Bun.env.CORS_ORIGIN,
+            methods: ['GET', 'POST', 'PUT', 'DELETE'],
+            allowedHeaders: ['Content-Type', 'Authorization'],
+            credentials: true,
+        }))
+        .use(helmet({
+            contentSecurityPolicy: {
+                directives: {
+                    defaultSrc: ["'self'"],
+                    scriptSrc: ["'self'", "'unsafe-inline'"],
+                    objectSrc: ["'none'"],
+                    upgradeInsecureRequests: [],
+                },
+            },
+            hidePoweredBy: true,
+        }))
+        .use(sanitizerMiddleware)
+
+export const elysiaSecuritySetting = {
+    serve: {
+        maxRequestBodySize: 1024 * 1024 * 1
+    }
+}
+```
+
+#### 📁 File: /src/index.ts (Main file)
+
+Perhatikan bahwa *elysiaSecuritySetting* dipasang langsung di konstruktor *new Elysia()*. Ini karena batas payload harus ditentukan di level core sebelum middleware lain berjalan.
 
 ```typescript
 import { Elysia } from "elysia";
 import { apiRoutes } from "./routes";
-import { checkDbConnection, db, dbPlugin } from "./common/config/database/database.config";
-import { errorMiddleware } from "./common/middleware/error.middleware";
+import { checkDbConnection, db } from "./common/config/database/database.config";
+import { errorMiddleware } from "./common/middlewares/error.middleware";
 import swagger from "@elysiajs/swagger";
 import { appLogger } from "./common/config/logging/logging.config";
-import { logMiddleware } from "./common/middleware/logging.middleware";
+import { logMiddleware } from "./common/middlewares/logging.middleware";
 import { jwtPlugin } from "./common/config/auth/jwt.config";
-import { cache, checkRedisConnection, redisPlugin } from "./common/config/storage/redis.config";
-import { rateLimiter } from "./common/middleware/rate-limit.middleware";
-import cors from "@elysiajs/cors";
-import { helmet } from "elysia-helmet";
-import { sanitizer } from "./common/middleware/sanitizer.middleware";
+import { cache, checkRedisConnection } from "./common/config/storage/redis.config";
+import { rateLimiter } from "./common/middlewares/rate-limit.middleware";
+import { elysiaSecuritySetting, securityPlugin } from "./common/security/app.security";
 
-const app = new
-    Elysia({
-        serve: {
-            maxRequestBodySize: 1024 * 1024 * 1
-        }
-    })
-    .use(cors({
-        origin: ['https://app.anda.com'],
-        methods: ['GET', 'POST', 'PUT', 'DELETE'],
-        allowedHeaders: ['Content-Type', 'Authorization'],
-        credentials: true,
-    }))
-    .use(helmet({
-        contentSecurityPolicy: {
-            directives: {
-                defaultSrc: ["'self'"],
-                scriptSrc: ["'self'", "'unsafe-inline'"],
-                objectSrc: ["'none'"],
-                upgradeInsecureRequests: [],
-            },
-        },
-        hidePoweredBy: true,
-    }))
-    .use(sanitizer)
+const app = new 
+    Elysia(elysiaSecuritySetting)
+    .use(securityPlugin)
     .use(swagger({
         path: '/docs',
         documentation: {
@@ -3609,21 +3842,11 @@ const app = new
             }
         },
     }))
-    .use(logMiddleware)
-    .use(redisPlugin)
-    .use(jwtPlugin)
-    .use(dbPlugin)
-    .use(errorMiddleware)
     .use(rateLimiter("app", 80, 60))
+    .use(jwtPlugin)
+    .use(logMiddleware)
+    .use(errorMiddleware)
     .use(apiRoutes)
-    .all("*", ({ set, request }) => {
-        set.status = 404;
-        return {
-            success: false,
-            code: "NOT_FOUND",
-            message: `Not Found`
-        };
-    });
 
 const shutdown = async () => {
     appLogger.info(`APPLICATION: Graceful shutdown START`)
