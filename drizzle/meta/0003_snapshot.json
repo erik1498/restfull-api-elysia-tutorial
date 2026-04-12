@@ -63,6 +63,7 @@
           "notNull": false,
           "autoincrement": false
         },
+<<<<<<< HEAD
         "request_id": {
           "name": "request_id",
           "type": "varchar(36)",
@@ -70,6 +71,8 @@
           "notNull": true,
           "autoincrement": false
         },
+=======
+>>>>>>> main
         "ip_address": {
           "name": "ip_address",
           "type": "varchar(45)",

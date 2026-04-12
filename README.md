@@ -4092,16 +4092,6 @@ export const barangHandler = {
 ```
 
 
-
-
-
-
-
-
-
-
-
-
 16\. Menambahkan CORS, Payload Limit, Helmet, Sanitization (XSS Prevention), dan Not Found Route
 ---------------------------------------
 ```plaintext
