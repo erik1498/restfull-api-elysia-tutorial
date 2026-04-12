@@ -1,7 +1,7 @@
 {
   "version": "5",
   "dialect": "mysql",
-  "id": "ffeae592-f088-4a40-84bf-b50a2f650564",
+  "id": "450407a5-727b-4824-bdd2-1b5ba44923a3",
   "prevId": "00000000-0000-0000-0000-000000000000",
   "tables": {
     "barang_tab": {

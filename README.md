@@ -390,8 +390,6 @@ process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
 ```
 
-Setelah perintah dijalankan maka ada ada table barang_tab pada database.
-
 6\. Implementasi Global Error Handling, Struktur Response, dan CRUD
 ---------------------------------------
 ```plaintext
@@ -799,6 +797,8 @@ bun db:generate
 bun db:migrate
 ```
 
+Setelah perintah dijalankan maka ada ada table barang_tab pada database.
+
 7\. Implementasi Dokumentasi Swagger
 ---------------------------------------
 Dengan Swagger, kita tidak perlu lagi menggunakan alat luar seperti Postman hanya untuk sekadar mencoba API. ElysiaJS memiliki integrasi Swagger yang sangat hebat dengan membaca BarangSchema kita dan membuat dokumentasi interaktif secara otomatis.
@@ -1046,8 +1046,8 @@ src/
 │   |   └── logging.middleware.ts (+)
 │   |── schemas/
 │   |   └── response.schema.ts
-│   |── interface/
-│   |   └── context.ts (+)
+│   |── interfaces/ (+)
+│   |   └── context.interface.ts (+)
 │   └── utils/
 │       |── app.util.ts (+)
 │       └── response.util.ts
@@ -1125,7 +1125,7 @@ export const appLogger = pino(
 );
 ```
 
-#### 📁 File: `/src/common/interface/context.ts`
+#### 📁 File: `/src/common/interfaces/context.interface.ts`
 
 Pada setiap request kita akan menyimpan beberapa data penting, untuk data tersebut mudah diakses maka kita akan membuat typesnya
 
@@ -1148,7 +1148,7 @@ Disini kita membuat middlewarenya agar bisa dipakai di semua handler dan service
 ```typescript
 import Elysia from "elysia"
 import { appLogger } from "../config/logging/logging.config"
-import { RequestMeta } from "../interface/context"
+import { RequestMeta } from "../interfaces/context.interface"
 
 export const logMiddleware = (app: Elysia) => app
     .decorate("appLogger", appLogger)
@@ -1394,7 +1394,7 @@ export const barangHandler = {
 
 ```typescript
 import { BadRequestError, NotFoundError } from "../../common/errors/app.error";
-import { RequestMeta } from "../../common/interface/context";
+import { RequestMeta } from "../../common/interfaces/context.interface";
 import { barangRepository } from "./barang.repository";
 
 export const barangService = {
@@ -1500,8 +1500,8 @@ src/
 │   |   └── logging.middleware.ts
 │   |── schemas/
 │   |   └── response.schema.ts
-│   |── interface/
-│   |   └── context.ts
+│   |── interfaces/
+│   |   └── context.inteface.ts
 │   └── utils/
 │       |── app.util.ts
 │       └── response.util.ts
@@ -2353,8 +2353,8 @@ src/
 │   |   └── logging.middleware.ts
 │   |── schemas/
 │   |   └── response.schema.ts
-│   |── interface/
-│   |   └── context.ts
+│   |── interfaces/
+│   |   └── context.inteface.ts
 │   └── utils/
 │       |── app.util.ts
 │       └── response.util.ts
@@ -2590,7 +2590,7 @@ process.on('SIGTERM', shutdown);
 
 Dalam sistem profesional, kita jarang menggunakan perintah DELETE permanen. Sebagai gantinya, kita menggunakan kolom enabled. Keuntungannya: data masih bisa dipulihkan, dan kita bisa melakukan audit jika ada penghapusan yang tidak sah.
 
-#### 📁 File: `/src/common/interface/context.ts`
+#### 📁 File: `/src/common/interfaces/context.interface.ts`
 
 Kita perlu memastikan userUuid dari JWT tersedia di seluruh lapisan aplikasi agar kita tahu siapa yang sedang melakukan aksi.
 
@@ -2640,7 +2640,7 @@ Di level repository, setiap query SELECT sekarang harus menyertakan kondisi enab
 import { barangTable } from "./barang.model";
 import { db } from "../../common/config/database/database.config";
 import { and, eq, InferInsertModel } from "drizzle-orm";
-import { RequestMeta } from "../../common/interface/context";
+import { RequestMeta } from "../../common/interfaces/context.interface";
 
 export const barangRepository = {
     getAllBarangRepository: async () => {
@@ -2711,7 +2711,7 @@ Kita akan mengirimkan informasi meta ke repository
 
 ```typescript
 import { BadRequestError, NotFoundError } from "../../common/errors/app.error";
-import { RequestMeta } from "../../common/interface/context";
+import { RequestMeta } from "../../common/interfaces/context.interface";
 import { barangRepository } from "./barang.repository";
 
 export const barangService = {
@@ -2821,8 +2821,8 @@ src/
 │   |   └── logging.middleware.ts
 │   |── schemas/
 │   |   └── response.schema.ts
-│   |── interface/
-│   |   └── context.ts
+│   |── interfaces/
+│   |   └── context.inteface.ts
 │   └── utils/
 │       |── app.util.ts
 │       └── response.util.ts
@@ -2860,6 +2860,7 @@ export const auditLogTable = mysqlTable("audit_log_tab", {
     entityUuid: varchar("entity_uuid", { length: 36 }),
     oldData: json("old_data"),
     newData: json("new_data"),
+    requestId: varchar("request_id", { length: 45 }),
     ipAddress: varchar("ip_address", { length: 45 }),
     userAgent: varchar("user_agent", { length: 512 }),
     createdAt: timestamp("created_at").default(sql`CURRENT_TIMESTAMP`)
@@ -2874,7 +2875,7 @@ Kita membungkus operasi database ke dalam sebuah transaksi. Hal ini krusial untu
 import { barangTable } from "./barang.model";
 import { db } from "../../common/config/database/database.config";
 import { and, eq, InferInsertModel } from "drizzle-orm";
-import { RequestMeta } from "../../common/interface/context";
+import { RequestMeta } from "../../common/interfaces/context.interface";
 import { auditLogTable } from "../audit/audit.model";
 
 export const barangRepository = {
@@ -2914,6 +2915,7 @@ export const barangRepository = {
                     entity: "barang",
                     entityUuid: data.uuid,
                     ipAddress: meta.ipAddress,
+                    requestId: meta.requestId,
                     newData: data,
                     userAgent: meta.userAgent,
                     userUuid: meta.userUuid
@@ -2959,6 +2961,7 @@ export const barangRepository = {
                     ipAddress: meta.ipAddress,
                     newData: data,
                     oldData: oldData,
+                    requestId: meta.requestId,
                     userAgent: meta.userAgent,
                     userUuid: meta.userUuid
                 })
@@ -3006,6 +3009,7 @@ export const barangRepository = {
                         uuid,
                         enabled: false
                     },
+                    requestId: meta.requestId,
                     oldData: oldData,
                     userAgent: meta.userAgent,
                     userUuid: meta.userUuid
@@ -3031,7 +3035,7 @@ bun db:migrate
 
 Setelah kita memiliki identitas user (Authentication), sekarang kita menentukan apa yang boleh mereka lakukan (Authorization). Kita akan membedakan antara user biasa (hanya bisa melihat data) dan super_admin (bisa memodifikasi data).
 
-#### 📁 File: `/src/common/interface/context.ts`
+#### 📁 File: `/src/common/interfaces/context.interface.ts`
 
 Kita perlu memastikan userRoles dari JWT tersedia di seluruh lapisan aplikasi agar kita tahu siapa dan roles yang sedang melakukan aksi.
 
@@ -3352,8 +3356,8 @@ src/
 │   |   └── rate-limit.middleware.ts (+)
 │   |── schemas/
 │   |   └── response.schema.ts
-│   |── interface/
-│   |   └── context.ts
+│   |── interfaces/
+│   |   └── context.inteface.ts
 │   └── utils/
 │       |── app.util.ts
 │       └── response.util.ts
@@ -3436,10 +3440,11 @@ Middleware ini bersifat dinamis. Anda bisa menentukan nama grup, jumlah limit, d
 ```typescript
 import Elysia from "elysia";
 import { TooManyRequestError } from "../errors/app.error";
+import { cache } from "../config/storage/redis.config";
 
 export const rateLimiter = (groupName: string, limit: number, duration: number) => (app: Elysia) =>
     app
-        .onBeforeHandle(async ({ request, set, cache, meta }: any) => {
+        .onBeforeHandle(async ({ request, set, meta }: any) => {
             const id = meta.userUuid || request.headers.get('x-forwarded-for') || 'anonymous';
 
             const key = `rl:${groupName}:${id}`;
@@ -3694,7 +3699,410 @@ process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
 ```
 
-15\. Menambahkan CORS, Payload Limit, Helmet, Sanitization (XSS Prevention), dan Not Found Route
+15\. Mengimplementasi Idempotency Key
+---------------------------------------
+```plaintext
+src/
+├── apps/
+│   |── audit/
+│   |   └── audit.model.ts
+│   |── auth/
+│   |   |── role/
+│   |   |   └── role.model.ts
+│   |   |── token/
+│   |   |   |── token.model.ts
+│   |   |   └── token.repository.ts
+│   |   |── user/
+│   |   |   |── user.handler.ts
+│   |   |   |── user.model.ts
+│   |   |   |── user.repository.ts
+│   |   |   |── user.route.ts
+│   |   |   |── user.schema.ts
+│   |   |   └── user.service.ts
+│   |   └── user-role/
+│   |       |── user-role.model.ts
+│   |       └── user-role.repository.ts
+│   └── barang/
+│       |── barang.handler.ts
+│       |── barang.model.ts
+│       |── barang.route.ts
+│       |── barang.schema.ts
+│       |── barang.repository.ts
+│       └── barang.service.ts
+├── common/
+│   |── config/
+│   |   |── auth/
+│   |   |   └── jwt.config.ts
+│   |   |── database/
+│   |   |   |── database.config.ts
+│   |   |   └── seed.ts
+│   |   |── logging/
+│   |   |   └── logging.config.ts
+│   |   └── storage/
+│   |       └── redis.config.ts
+│   |── errors/
+│   |   └── app.error.ts
+│   |── middlewares/
+│   |   |── jwt.middleware.ts
+│   |   |── idempotency.middleware.ts (+)
+│   |   |── error.middleware.ts
+│   |   |── logging.middleware.ts
+│   |   |── rate-limit.middleware.ts
+│   |   └── sanitizer.middleware.ts
+│   |── schemas/
+│   |   |── idempotency.schema.ts (+)
+│   |   └── response.schema.ts
+│   |── security/
+│   |   └── app.security.ts
+│   |── interfaces/
+│   |   └── context.inteface.ts
+│   └── utils/
+│       |── app.util.ts
+│       |── response.util.ts
+│       └── security.util.ts
+├── routes/
+│   └── index.ts
+└── index.ts (Main file)
+.env
+drizzle.config.ts
+package.json
+```
+
+**Idempotency Key** adalah sebuah unique identifier (biasanya berupa UUID) yang dikirim oleh klien ke server untuk memastikan bahwa sebuah operasi hanya diproses tepat satu kali, meskipun permintaan tersebut terkirim berulang kali (akibat gangguan jaringan atau retry otomatis).
+
+Dalam konteks CRUD barang menggunakan **Drizzle ORM** yang Anda lampirkan, berikut adalah penjelasan mendalamnya:
+
+**Kenapa Butuh di CRUD Barang?**
+
+Bayangkan skenario berikut pada operasi Create (POST):
+
+* User menekan tombol "Tambah Barang".
+
+* Koneksi internet terputus tepat setelah data sampai di server, tapi sebelum server sempat mengirim respon "Sukses".
+
+* Aplikasi (atau user) menekan tombol "Tambah" lagi karena merasa gagal.
+
+* Tanpa idempotencyKey, server akan membuat dua barang yang sama di database.
+
+Dengan `idempotencyKey`, server akan mengecek: "Apakah saya sudah pernah memproses request dengan key ini?". Jika sudah, server cukup mengembalikan respon yang disimpan sebelumnya tanpa menambah data baru.
+
+
+#### 📁 File: /src/common/interfaces/context.inteface.ts
+
+```javascript
+export interface RequestMeta {
+    log: any;
+    userAgent: string;
+    userUuid: string;
+    userRoles: string[];
+    idempotencyKey: string;
+    ipAddress: string;
+    requestId: string;
+    logPath: string;
+    logMethod: string;
+    startTime: number;
+}
+```
+
+#### 📁 File: /src/apps/barang/barang.model.ts
+
+Dalam skema barangTable yang Anda buat, kolom idempotencyKey berfungsi sebagai "penjaga gerbang":
+
+```javascript
+import { sql } from "drizzle-orm";
+import { mysqlTable, varchar, decimal, text, int, timestamp, boolean } from "drizzle-orm/mysql-core";
+
+export const barangTable = mysqlTable("barang_tab", {
+    id: int("id").autoincrement().primaryKey(),
+    uuid: varchar("uuid", { length: 36 }).$default(() => crypto.randomUUID()),
+    nama: varchar("nama", { length: 255 }).notNull(),
+    harga: decimal("harga", { precision: 12, scale: 2 }).notNull(),
+    detail: text("detail"),
+
+    createdAt: timestamp("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),
+    updatedAt: timestamp("updated_at")
+        .notNull()
+        .default(sql`CURRENT_TIMESTAMP`)
+        .onUpdateNow(),
+    idempotencyKey: varchar("idempotency_key", { length: 36 }).notNull().unique("idempotency_key_idx"),
+    createdBy: varchar("created_by", { length: 36 }).notNull(),
+    updatedBy: varchar("updated_by", { length: 36 }).default("Empty"),
+    enabled: boolean("enabled").default(true)
+});
+```
+
+#### 📁 File: /src/common/schemas/idempotency.schema.ts
+
+```javascript
+import { t } from "elysia";
+
+export const IdempotencyHeaderSchema = t.Object({
+    "x-idempotency-key": t.String({
+        description: "Unique UUID for idempotency. Prevents duplicate data on retry.",
+        format: "uuid",
+        error: "x-idempotency-key header is required for POST requests"
+    })
+})
+```
+
+#### 📁 File: /src/common/middlewares/idempotency.middleware.ts
+
+```javascript
+import Elysia from "elysia";
+import { BadRequestError } from "../errors/app.error";
+import { cache } from "../config/storage/redis.config";
+import { RequestMeta } from "../interfaces/context.interface";
+
+export const idempotencyMiddleware = (app: Elysia) =>
+    app
+        .derive(({ request, meta }: any) => {
+            if (request.method === "POST") {
+                const idempotencyKey = request.headers.get("x-idempotency-key");
+
+                if (!idempotencyKey) {
+                    throw new BadRequestError("x-idempotency-key header is required for POST requests")
+                }
+
+                meta.log = meta.log.child({ idempotencyKey })
+
+                const idempotencyMeta = {
+                    ...meta,
+                    idempotencyKey
+                } as RequestMeta
+
+                return {
+                    meta: idempotencyMeta
+                }
+            }
+        })
+        .onBeforeHandle(async ({ request, set, meta }: any) => {
+            if (request.method === "POST") {
+                const cachedResponse = await cache.get(`idmp:${meta.idempotencyKey}`);
+                
+                if (cachedResponse) {
+                    meta.log.info(`IDEMPOTENCY: Returning cached response`);
+                    
+                    set.status = 201
+                    set.headers['x-idempotency-cache'] = 'HIT';
+                    set.headers['x-idempotency-key'] = meta.idempotencyKey
+                    
+                    return JSON.parse(cachedResponse);
+                }
+            }
+        })
+```
+
+#### 📁 File: /src/apps/barang/barang.routes.ts
+
+```javascript
+import { BarangBodySchema, BarangResponseSchema } from "./barang.schema";
+import { BaseResponseSchema } from "../../common/schemas/response.schema";
+import Elysia, { t } from "elysia";
+import { barangHandler } from "./barang.handler";
+import { jwtMiddleware } from "../../common/middlewares/jwt.middleware";
+import { rateLimiter } from "../../common/middlewares/rate-limit.middleware";
+import { idempotencyMiddleware } from "../../common/middlewares/idempotency.middleware";
+import { IdempotencyHeaderSchema } from "../../common/schemas/idempotency.schema";
+
+export const barangRoute = (app: Elysia) => {
+    return app
+        .group("/barang", (group) =>
+            group
+                .use(jwtMiddleware)
+                .use(rateLimiter("barang", 60, 60))
+                .use(idempotencyMiddleware)
+                .get("/", barangHandler.getAllBarangHandler, {
+                    detail: {
+                        tags: ["Barang"],
+                        summary: "Get All Data Barang"
+                    },
+                    response: {
+                        200: BaseResponseSchema(t.Array(BarangResponseSchema))
+                    }
+                })
+                .get("/:uuid", barangHandler.getBarangByUuidHandler, {
+                    params: t.Object({
+                        uuid: t.String({ format: 'uuid' })
+                    }),
+                    detail: {
+                        tags: ["Barang"],
+                        summary: "Get Data Barang"
+                    },
+                    response: {
+                        200: BaseResponseSchema(BarangResponseSchema)
+                    }
+                })
+                .post("/", barangHandler.createBarangHandler, {
+                    roles: ["super_admin"],
+                    body: BarangBodySchema,
+                    headers: IdempotencyHeaderSchema,
+                    detail: {
+                        tags: ["Barang"],
+                        summary: "Create Data Barang"
+                    },
+                    response: {
+                        201: BaseResponseSchema(BarangResponseSchema)
+                    }
+                })
+                .put("/:uuid", barangHandler.updateBarangHandler, {
+                    roles: ["super_admin"],
+                    params: t.Object({
+                        uuid: t.String({ format: 'uuid' })
+                    }),
+                    body: BarangBodySchema,
+                    detail: {
+                        tags: ["Barang"],
+                        summary: "Update Data Barang"
+                    },
+                    response: {
+                        200: BaseResponseSchema(BarangResponseSchema)
+                    }
+                })
+                .delete("/:uuid", barangHandler.deleteBarangHandler, {
+                    roles: ["super_admin"],
+                    params: t.Object({
+                        uuid: t.String({ format: 'uuid' })
+                    }),
+                    detail: {
+                        tags: ["Barang"],
+                        summary: "Delete Data Barang"
+                    }
+                })
+        );
+};
+```
+
+#### 📁 File: /src/apps/barang/barang.service.ts
+
+```javascript
+import { BadRequestError, NotFoundError } from "../../common/errors/app.error";
+import { RequestMeta } from "../../common/interfaces/context.interface";
+import { barangRepository } from "./barang.repository";
+
+export const barangService = {
+    getAllBarangService: async (meta: RequestMeta) => {
+        meta.log.info("SERVICE: barangService.getAllBarangService called")
+        const data = await barangRepository.getAllBarangRepository()
+        return data
+    },
+    getBarangByUuidService: async (uuid: string, meta: RequestMeta) => {
+        meta.log.info({ uuid }, "SERVICE: barangService.getBarangByUuidService called")
+        const data = await barangRepository.getBarangByUuidRepository(uuid)
+
+        if (!data) {
+            throw new NotFoundError
+        }
+
+        return data
+    },
+    createBarangService: async (data: any, meta: RequestMeta) => {
+        meta.log.info(data, "SERVICE: barangService.createBarangService called")
+        const uuid = crypto.randomUUID()
+        data.uuid = uuid
+        data.idempotencyKey = meta.idempotencyKey
+
+        const created = await barangRepository.createBarangRepository(data, meta)
+
+        if (!created || created[0].affectedRows == 0) {
+            throw new BadRequestError
+        }
+
+        return await barangRepository.getBarangByUuidRepository(uuid)
+    },
+    updateBarangService: async (uuid: string, data: any, meta: RequestMeta) => {
+        meta.log.info({ uuid, data }, "SERVICE: barangService.updateBarangService called")
+        const updated = await barangRepository.updateBarangRepository(uuid, data, meta)
+
+        if (!updated || updated[0].affectedRows == 0) {
+            throw new NotFoundError
+        }
+
+        return await barangRepository.getBarangByUuidRepository(uuid)
+    },
+    deleteBarangService: async (uuid: string, meta: RequestMeta) => {
+        meta.log.info({ uuid }, "SERVICE: barangService.deleteBarangService called")
+        const deleted = await barangRepository.deleteBarangRepository(uuid, meta)
+
+        if (!deleted || deleted[0].affectedRows == 0) {
+            throw new NotFoundError
+        }
+    }
+}
+```
+
+#### 📁 File: /src/apps/barang/barang.handler.ts
+
+```javascript
+import { cache } from "../../common/config/storage/redis.config";
+import { ApiResponseUtil } from "../../common/utils/response.util";
+import { barangService } from "./barang.service";
+
+export const barangHandler = {
+    getAllBarangHandler: async ({ meta }: any) => {
+        meta.log.info("HANDLER: barangHandler.getAllBarangHandler hit")
+        const data = await barangService.getAllBarangService(meta)
+
+        return ApiResponseUtil.success({
+            message: "Get All Data Success",
+            data
+        })
+    },
+    getBarangByUuidHandler: async ({ params, meta }: any) => {
+        meta.log.info("HANDLER: barangHandler.getBarangByUuidHandler hit")
+        const data = await barangService.getBarangByUuidService(params.uuid, meta);
+
+        return ApiResponseUtil.success({
+            message: "Get Data Success",
+            data
+        })
+    },
+    createBarangHandler: async ({ body, meta, request: { headers }, set }: any) => {
+        meta.log.info("HANDLER: barangHandler.createBarangHandler hit")
+        const created = await barangService.createBarangService(body, meta)
+        set.status = 201
+
+        const response = ApiResponseUtil.success({
+            message: "Create Data Success",
+            data: created
+        })
+
+        const idmpKey = headers.get("x-idempotency-key");
+        if (idmpKey) {
+            await cache.set(`idmp:${idmpKey}`, JSON.stringify(response), 'EX', 1800);
+        }
+
+        return response
+    },
+    updateBarangHandler: async ({ params, body, meta, set }: any) => {
+        meta.log.info("HANDLER: barangHandler.updateBarangHandler hit")
+        const updated = await barangService.updateBarangService(params.uuid, body, meta)
+        set.status = 200
+
+        return ApiResponseUtil.success({
+            message: "Update Data Success",
+            data: updated
+        })
+    },
+    deleteBarangHandler: async ({ params, meta, set }: any) => {
+        meta.log.info("HANDLER: barangHandler.deleteBarangHandler hit")
+        await barangService.deleteBarangService(params.uuid, meta)
+        set.status = 204
+    }
+}
+```
+
+
+
+
+
+
+
+
+
+
+
+
+16\. Menambahkan CORS, Payload Limit, Helmet, Sanitization (XSS Prevention), dan Not Found Route
 ---------------------------------------
 ```plaintext
 src/
@@ -3745,10 +4153,10 @@ src/
 │   |   └── sanitizer.middleware.ts (+)
 │   |── schemas/
 │   |   └── response.schema.ts
-│   |── security/
+│   |── security/ (+)
 │   |   └── app.security.ts (+)
-│   |── interface/
-│   |   └── context.ts
+│   |── interfaces/
+│   |   └── context.inteface.ts
 │   └── utils/
 │       |── app.util.ts
 │       |── response.util.ts
@@ -3766,9 +4174,7 @@ Keamanan web bukan hanya tentang siapa yang login, tapi juga tentang bagaimana s
 Pertama-tama install cors dan helmetnya
 
 ```bash
-bun add @elysiajs/cors
-bun add elysia-helmet
-bun add isomorphic-dompurify
+bun add @elysiajs/cors elysia-helmet isomorphic-dompurify
 ```
 
 ### A. XSS Prevention (Sanitizer)

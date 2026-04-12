@@ -1,5 +1,5 @@
 import { BadRequestError, NotFoundError } from "../../common/errors/app.error";
-import { RequestMeta } from "../../common/interface/context";
+import { RequestMeta } from "../../common/interfaces/context.interface";
 import { barangRepository } from "./barang.repository";
 
 export const barangService = {
@@ -22,6 +22,7 @@ export const barangService = {
         meta.log.info(data, "SERVICE: barangService.createBarangService called")
         const uuid = crypto.randomUUID()
         data.uuid = uuid
+        data.idempotencyKey = meta.idempotencyKey
 
         const created = await barangRepository.createBarangRepository(data, meta)
 

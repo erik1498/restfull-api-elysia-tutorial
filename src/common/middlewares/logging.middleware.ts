@@ -1,6 +1,6 @@
 import Elysia from "elysia"
 import { appLogger } from "../config/logging/logging.config"
-import { RequestMeta } from "../interface/context"
+import { RequestMeta } from "../interfaces/context.interface"
 
 export const logMiddleware = (app: Elysia) => app
     .decorate("appLogger", appLogger)

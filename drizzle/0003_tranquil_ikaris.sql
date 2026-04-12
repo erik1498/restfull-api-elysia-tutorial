@@ -7,6 +7,7 @@ CREATE TABLE `audit_log_tab` (
 	`entity_uuid` varchar(36),
 	`old_data` json,
 	`new_data` json,
+	`request_id` varchar(36) NOT NULL,
 	`ip_address` varchar(45),
 	`user_agent` varchar(512),
 	`created_at` timestamp DEFAULT CURRENT_TIMESTAMP,

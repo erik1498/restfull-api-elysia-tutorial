@@ -1,7 +1,7 @@
 import { barangTable } from "./barang.model";
 import { db } from "../../common/config/database/database.config";
 import { and, eq, InferInsertModel } from "drizzle-orm";
-import { RequestMeta } from "../../common/interface/context";
+import { RequestMeta } from "../../common/interfaces/context.interface";
 import { auditLogTable } from "../audit/audit.model";
 
 export const barangRepository = {
@@ -41,6 +41,7 @@ export const barangRepository = {
                     entity: "barang",
                     entityUuid: data.uuid,
                     ipAddress: meta.ipAddress,
+                    requestId: meta.requestId,
                     newData: data,
                     userAgent: meta.userAgent,
                     userUuid: meta.userUuid
@@ -86,6 +87,7 @@ export const barangRepository = {
                     ipAddress: meta.ipAddress,
                     newData: data,
                     oldData: oldData,
+                    requestId: meta.requestId,
                     userAgent: meta.userAgent,
                     userUuid: meta.userUuid
                 })
@@ -133,6 +135,7 @@ export const barangRepository = {
                         uuid,
                         enabled: false
                     },
+                    requestId: meta.requestId,
                     oldData: oldData,
                     userAgent: meta.userAgent,
                     userUuid: meta.userUuid
