@@ -1,3 +1,4 @@
+import { cache } from "../../common/config/storage/redis.config";
 import { ApiResponseUtil } from "../../common/utils/response.util";
 import { barangService } from "./barang.service";
 
@@ -20,15 +21,22 @@ export const barangHandler = {
             data
         })
     },
-    createBarangHandler: async ({ body, meta, set }: any) => {
+    createBarangHandler: async ({ body, meta, request: { headers }, set }: any) => {
         meta.log.info("HANDLER: barangHandler.createBarangHandler hit")
         const created = await barangService.createBarangService(body, meta)
         set.status = 201
 
-        return ApiResponseUtil.success({
+        const response = ApiResponseUtil.success({
             message: "Create Data Success",
             data: created
         })
+
+        const idmpKey = headers.get("x-idempotency-key");
+        if (idmpKey) {
+            await cache.set(`idmp:${idmpKey}`, JSON.stringify(response), 'EX', 1800);
+        }
+
+        return response
     },
     updateBarangHandler: async ({ params, body, meta, set }: any) => {
         meta.log.info("HANDLER: barangHandler.updateBarangHandler hit")

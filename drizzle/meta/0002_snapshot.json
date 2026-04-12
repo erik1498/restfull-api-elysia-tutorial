@@ -1,8 +1,8 @@
 {
   "version": "5",
   "dialect": "mysql",
-  "id": "e70f33e9-e73a-4749-acf7-6113c030a74a",
-  "prevId": "d5223c4f-062e-4660-8e90-673965f32610",
+  "id": "617bcc2f-9778-4c86-b99f-b5155006a196",
+  "prevId": "d783932f-70e2-4899-8fd8-618bd45d2bb8",
   "tables": {
     "role_tab": {
       "name": "role_tab",

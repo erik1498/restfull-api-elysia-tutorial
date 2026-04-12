@@ -4,6 +4,8 @@ import Elysia, { t } from "elysia";
 import { barangHandler } from "./barang.handler";
 import { jwtMiddleware } from "../../common/middlewares/jwt.middleware";
 import { rateLimiter } from "../../common/middlewares/rate-limit.middleware";
+import { idempotencyMiddleware } from "../../common/middlewares/idempotency.middleware";
+import { IdempotencyHeaderSchema } from "../../common/schemas/idempotency.schema";
 
 export const barangRoute = (app: Elysia) => {
     return app
@@ -11,6 +13,7 @@ export const barangRoute = (app: Elysia) => {
             group
                 .use(jwtMiddleware)
                 .use(rateLimiter("barang", 60, 60))
+                .use(idempotencyMiddleware)
                 .get("/", barangHandler.getAllBarangHandler, {
                     detail: {
                         tags: ["Barang"],
@@ -35,6 +38,7 @@ export const barangRoute = (app: Elysia) => {
                 .post("/", barangHandler.createBarangHandler, {
                     roles: ["super_admin"],
                     body: BarangBodySchema,
+                    headers: IdempotencyHeaderSchema,
                     detail: {
                         tags: ["Barang"],
                         summary: "Create Data Barang"

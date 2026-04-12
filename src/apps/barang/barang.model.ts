@@ -13,6 +13,7 @@ export const barangTable = mysqlTable("barang_tab", {
         .notNull()
         .default(sql`CURRENT_TIMESTAMP`)
         .onUpdateNow(),
+    idempotencyKey: varchar("idempotency_key", { length: 36 }).unique("idempotency_key_idx").notNull(),
     createdBy: varchar("created_by", { length: 36 }).notNull(),
     updatedBy: varchar("updated_by", { length: 36 }).default("Empty"),
     enabled: boolean("enabled").default(true)
